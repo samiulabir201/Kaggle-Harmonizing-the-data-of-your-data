@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Virtual environments
+venv/
+.venv/
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# IDE / system
+.claude/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Large data directories (download from competition)
+data/Training_PubText/
+data/TrainingPubText/
+data/Training_SDRFs/
+data/TrainingSDRFs/
+data/Test PubText/
+data/TestPubText/
+data/Training_GPT_Extract/
+
+# Pipeline caches and temp output
+data/.train_cache/
+data/.nuextract_exp_cache/
+data/.section_exp_cache/
+data/.staged_pipeline_cache/
+data/all_layers_output/
+data/pattern_output/
+data/structural_output/
+data/diagnostics/
+.staged_pipeline_cache/
+
+# Hidden template files
+data/.*
+
+# Logs
+data/*.log
+data/*.log.*
+
+# Temp / zip artifacts
+*.bak
+*.zip

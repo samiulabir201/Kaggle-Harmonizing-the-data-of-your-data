@@ -1,0 +1,1490 @@
+================================================================================
+SDRF ANNOTATION EXTRACTION RULES
+Derived from analysis of 103 harmonized SDRF training files and corresponding
+proteomics publication texts (PubText).
+================================================================================
+
+TABLE OF CONTENTS
+-----------------
+PART 1: Column-by-column extraction rules
+  1.01  Characteristics[Organism]
+  1.02  Characteristics[OrganismPart]
+  1.03  Characteristics[Disease]
+  1.04  Characteristics[CellType]
+  1.05  Characteristics[CellLine]
+  1.06  Characteristics[Sex]
+  1.07  Characteristics[Age]
+  1.08  Characteristics[DevelopmentalStage]
+  1.09  Characteristics[AncestryCategory]
+  1.10  Characteristics[BiologicalReplicate]
+  1.11  Characteristics[Label]
+  1.12  Characteristics[CleavageAgent]
+  1.13  Characteristics[Modification] (and .1, .2, .3, ...)
+  1.14  Characteristics[AlkylationReagent]
+  1.15  Characteristics[ReductionReagent]
+  1.16  Characteristics[MaterialType]
+  1.17  Characteristics[Strain]
+  1.18  Characteristics[Genotype] / Characteristics[GeneticModification]
+  1.19  Characteristics[Treatment]
+  1.20  Characteristics[DiseaseTreatment]
+  1.21  Characteristics[Compound] / Characteristics[ConcentrationOfCompound]
+  1.22  Characteristics[Time] / Characteristics[SamplingTime]
+  1.23  Characteristics[Temperature]
+  1.24  Characteristics[Depletion]
+  1.25  Characteristics[PooledSample]
+  1.26  Characteristics[Specimen]
+  1.27  Characteristics[SpikedCompound]
+  1.28  Characteristics[SyntheticPeptide]
+  1.29  Characteristics[Staining]
+  1.30  Characteristics[GrowthRate]
+  1.31  Characteristics[Bait]
+  1.32  Characteristics[AnatomicSiteTumor] / Tumor columns
+  1.33  Comment[Instrument]
+  1.34  Comment[MS2MassAnalyzer]
+  1.35  Comment[FragmentationMethod]
+  1.36  Comment[CollisionEnergy]
+  1.37  Comment[AcquisitionMethod]
+  1.38  Comment[PrecursorMassTolerance]
+  1.39  Comment[FragmentMassTolerance]
+  1.40  Comment[FractionIdentifier]
+  1.41  Comment[FractionationMethod]
+  1.42  Comment[NumberOfFractions]
+  1.43  Comment[NumberOfMissedCleavages]
+  1.44  Comment[EnrichmentMethod]
+  1.45  Comment[GradientTime]
+  1.46  Comment[FlowRateChromatogram]
+  1.47  Comment[IonizationType]
+  1.48  Comment[Separation]
+  1.49  FactorValue columns
+  1.50  Usage
+
+PART 2: Cross-column dependencies and design patterns
+PART 3: Raw data filename patterns
+PART 4: Edge cases and error-prone scenarios
+PART 5: Ontology reference tables
+
+================================================================================
+PART 1: COLUMN-BY-COLUMN EXTRACTION RULES
+================================================================================
+
+------------------------------------------------------------------------
+1.01 Characteristics[Organism]
+------------------------------------------------------------------------
+PURPOSE: Taxonomic name of the biological source.
+
+EXTRACTION RULES:
+- Search pub text for: species names, organism names in ABSTRACT/METHODS/INTRO.
+- Look for phrases like: "isolated from ...", "derived from ...", "using ... cells",
+  "... tissue samples", "... patients", "... mice", "... rat".
+- Use the canonical scientific name, lowercase, not the common name.
+
+VALUE FORMAT:
+- Plain text, no ontology encoding required.
+- Values observed: "Homo sapiens", "homo sapiens", "Mus musculus", "mus musculus",
+  "plasmodium falciparum", "Saccharomyces cerevisiae", "Oryza sativa",
+  "Escherichia coli", "feces metagenome", "Haloferax volcanii DS2",
+  "Anaerostipes caccae", "Chlorocebus sabaeus"
+- Case inconsistency in training data: both "Homo sapiens" and "homo sapiens" appear.
+  The organism name in SDRF headers uses whatever case is in the source data.
+
+TEXT SIGNALS:
+- "human" / "patient" -> Homo sapiens
+- "mouse" / "murine" -> Mus musculus
+- "rice" -> Oryza sativa
+- "yeast" -> Saccharomyces cerevisiae
+- "E. coli" / "Escherichia coli" -> Escherichia coli
+- "Plasmodium falciparum" (malaria parasite) -> plasmodium falciparum
+- "Chlorocebus sabaeus" / "African green monkey" / "Vero" cells -> Chlorocebus sabaeus
+- "Haloferax volcanii" (halophilic archaea) -> Haloferax volcanii DS2
+- "Anaerostipes caccae" (gut bacterium) -> Anaerostipes caccae
+
+------------------------------------------------------------------------
+1.02 Characteristics[OrganismPart]
+------------------------------------------------------------------------
+PURPOSE: Anatomical source tissue or body fluid.
+
+EXTRACTION RULES:
+- Search METHODS/ABSTRACT/INTRO for tissue source.
+- Look for: "isolated from", "biopsy", "resection", "tissue from", body part names.
+- If a UBERON ontology term is available, use it as NT=term;AC=UBERON:XXXXXXX format.
+  In practice most values are plain text without UBERON encoding.
+
+VALUE FORMAT:
+- Commonly plain text; occasionally ontology-encoded (NT=cerebrospinal fluid;AC=UBERON:0001359).
+- "Not Applicable" when no tissue source is relevant (e.g., purified cell lines without tissue).
+
+VALUES OBSERVED:
+- Tissue samples: brain, lung, liver, heart, kidney, colon, stomach, pancreas,
+  breast, spleen, muscle, amygdala, blood plasma, blood serum, cerebrospinal fluid,
+  cerebrospinal fluid (with UBERON), Hippocampus, Cerebellum CB,
+  heart left ventricle, left cardiac atrium
+- Organisms part: trunk (for melanoma skin), human umbilical cord (hUC),
+  human MM lymph node metastases tissues, B cells, melanoma cerebral metastasis cells cytoplasm
+- Sub-parts in duplicate column (OrganismPart.1): medial frontal gyrus, Amygdala,
+  left cardiac atrium
+- OrganismPart.2: sometimes used for additional specificity
+- Cell-derived: "Not Applicable" when CellLine is specified
+
+MULTI-VALUE (OrganismPart.1, OrganismPart.2):
+- When two fields are filled, OrganismPart is the broad term (e.g., brain) and
+  OrganismPart.1 is the specific sub-region (e.g., medial frontal gyrus).
+- Alternatively, OrganismPart and OrganismPart.1 represent different levels of
+  anatomical hierarchy (e.g., heart / left cardiac atrium).
+
+TEXT SIGNALS:
+- "brain tissue", "cortex", "hippocampus", "amygdala" -> brain (with sub-part specification)
+- "plasma", "serum", "blood" -> blood plasma / blood serum
+- "CSF", "cerebrospinal fluid" -> cerebrospinal fluid (with UBERON:0001359 if encoded)
+- "biopsy", "resection", "tumor" -> tissue-specific name
+- "cell culture", "cell line", "in vitro" -> "Not Applicable" for OrganismPart
+
+------------------------------------------------------------------------
+1.03 Characteristics[Disease]
+------------------------------------------------------------------------
+PURPOSE: Disease condition of the biological sample.
+
+EXTRACTION RULES:
+- Search ABSTRACT/INTRO/RESULTS for disease names, patient cohorts, clinical conditions.
+- For control/normal samples: use "normal", "control", "healthy", "Normal", or similar.
+- A Disease.1 column sometimes mirrors Disease for cross-reference consistency.
+
+VALUE FORMAT:
+- Plain text. No standardized ontology encoding required (though HP: codes sometimes appear).
+- Multiple diseases in same experiment -> rows differ in Disease values.
+
+VALUES OBSERVED:
+- Cancer types: "Triple-negative breast cancer", "colorectal adenocarcinoma",
+  "squamous cell lung cancer", "pancreatic ductal adenocarcinoma (PDAC)",
+  "stomach cancer", "locally advanced non-metastatic colorectal cancer",
+  "superficial spreading melanoma", "malignant melanoma", "Melanoma",
+  "metastatic cutaneous melanoma", "ductal carcinoma", "Brain meningioma",
+  "colon carcinoma"
+- Neurological: "Alzheimer's disease", "Alzheimer's Disease"
+- Cardiac: "ischemic cardiomyopathy", "dilated left atria"
+- Other: "polycythemia vera", "CCC" (cholangiocarcinoma), "normal",
+  "Control", "control", "healthy"
+- Viral infection context: "normal" (for Vero E6 / Caco-2 control cells)
+- NT=healthy;AC=HP:0032322 when HP ontology used
+
+TEXT SIGNALS:
+- "patients with X" -> Disease = X
+- "cancer", "carcinoma", "tumor", "malignant" -> specific cancer type
+- "healthy controls", "normal subjects" -> normal/healthy/Control
+- "diseased vs. control" -> rows will have both disease name and "control"
+
+------------------------------------------------------------------------
+1.04 Characteristics[CellType]
+------------------------------------------------------------------------
+PURPOSE: Specific cell type within the tissue sample.
+
+EXTRACTION RULES:
+- Search METHODS for cell type isolation, cell sorting, culture conditions.
+- "Not Applicable" when bulk tissue without specific cell type purification.
+
+VALUE FORMAT:
+- Plain text. No ontology encoding typically.
+
+VALUES OBSERVED:
+- "schizont", "schizonts" (Plasmodium intraerythrocytic stage)
+- "cardiac", "heart cell"
+- "Hepatic stem progenitor cells"
+- "Myoblast"
+- "Epithelial", "epithelial"
+- "B cells", "tumour associated B cells"
+- "melanocyte", "cerebellar"
+- "prokaryotic cell"
+- "kidney cell"
+- "heart cell"
+- "Not Applicable" (most rows)
+
+TEXT SIGNALS:
+- "synchronized to schizont stage" -> CellType=schizont or schizonts
+- "epithelial cells" / "epithelial cell line" -> Epithelial
+- "stem cells" / "progenitor cells" -> relevant stem cell type
+- "B cell sorting", "B lymphocytes" -> B cells
+
+------------------------------------------------------------------------
+1.05 Characteristics[CellLine]
+------------------------------------------------------------------------
+PURPOSE: Name of the established cell line if used.
+
+EXTRACTION RULES:
+- Search METHODS/ABSTRACT for cell line names (e.g., "HeLa", "A549", "HCT 116").
+- "Not Applicable" if primary tissue or organism (not a cell line).
+
+VALUE FORMAT:
+- Plain text cell line designation.
+
+VALUES OBSERVED:
+- "HCC38", "HCT 116", "A375", "C2C12", "E14Tg2a", "MDA-MB-435S",
+  "Vero E6", "HEK293T", "12T", "pluripotent stem cell line"
+- Tumor cell lines distinguished from normal cell lines
+
+TEXT SIGNALS:
+- "HCT 116 cells", "A375 melanoma cells" -> exact cell line name
+- ATCC accession codes in methods -> identify cell line
+- "human melanoma cell line" + distinctive name -> CellLine = name
+
+------------------------------------------------------------------------
+1.06 Characteristics[Sex]
+------------------------------------------------------------------------
+PURPOSE: Biological sex of the sample donor.
+
+EXTRACTION RULES:
+- Search for "male", "female", "M/F", in METHODS/patient characteristics table.
+- "Not Applicable" if unknown, anonymized, or not reported.
+
+VALUE FORMAT:
+- "male", "female", "Not Applicable"
+- Sometimes "anonymized" when not disclosed (PXD007555)
+
+VALUES OBSERVED:
+- "male", "female", "Not Applicable", "anonymized", "not applicable"
+
+TEXT SIGNALS:
+- "male patients", "female donors", "M" in demographics table -> "male"/"female"
+- "sex not reported" -> "Not Applicable"
+- "samples anonymized" -> "anonymized"
+
+NOTE: In TMT datasets, rows for the same raw file differ by sex because different
+patients were multiplexed. Sex.1 column mirrors Sex in such datasets.
+
+------------------------------------------------------------------------
+1.07 Characteristics[Age]
+------------------------------------------------------------------------
+PURPOSE: Age of the sample donor.
+
+EXTRACTION RULES:
+- Search for age data in patient characteristics, demographics, or methods.
+- Age ranges expressed as "47Y-75Y"; single ages as "58Y", "80Y", "30" (without Y), or "40".
+- "Not Applicable" if not reported; "anonymized" if deliberately withheld.
+
+VALUE FORMAT:
+- Number + "Y" suffix (e.g., "58Y", "80Y", "30Y")
+- Sometimes numeric only without Y (e.g., "30", "40", "64")
+- Age ranges: "47Y-75Y", "43Y-60Y"
+- Developmental stage terms: "pT3a" (pathological staging, not age -- misclassification)
+- "Not Applicable", "anonymized"
+
+VALUES OBSERVED:
+- "58Y", "54Y", "55Y", "80Y", "81Y", "38Y", "72Y", "30", "40", "64Y",
+  "43Y-60Y", "47Y-75Y", "76.0", "59.0"
+- Unusual: "24 months" (mouse age in months), "pT3a" (tumor stage misplaced)
+
+TEXT SIGNALS:
+- "N years old", "age N-M years", "median age" in demographics -> use individual or range
+- "patient age: N" -> NageY
+- Mouse/rat studies: age in weeks or months (e.g., "24 months")
+
+------------------------------------------------------------------------
+1.08 Characteristics[DevelopmentalStage]
+------------------------------------------------------------------------
+PURPOSE: Developmental stage of the organism or cell.
+
+EXTRACTION RULES:
+- Look for "adult", "fetal", "embryonic", "neonatal", "juvenile" in METHODS/ABSTRACT.
+- "Not Applicable" if not relevant.
+
+VALUE FORMAT:
+- "adult", "Adult", "Not Applicable", "fetus"
+
+VALUES OBSERVED:
+- "adult", "Adult" (normal adult tissue)
+- "fetus" (HEK293T cells are derived from fetal kidney)
+- "Not Applicable"
+
+TEXT SIGNALS:
+- "adult tissues", "postmortem adult brain" -> adult
+- "embryonic stem cells", "HEK293T" (human embryonic kidney) -> fetus
+- No mention -> "Not Applicable"
+
+------------------------------------------------------------------------
+1.09 Characteristics[AncestryCategory]
+------------------------------------------------------------------------
+PURPOSE: Self-reported ancestry/ethnicity of human donors.
+
+EXTRACTION RULES:
+- Search for "Caucasian", "White", "ancestry", "ethnicity" in patient tables.
+- "Not Applicable" if not reported.
+
+VALUE FORMAT:
+- "Caucasian", "caucasian", "White", "Not Applicable"
+
+VALUES OBSERVED:
+- "Caucasian" (most common when reported)
+- "White" (PXD012755 cerebellar study)
+- "Not Applicable"
+
+------------------------------------------------------------------------
+1.10 Characteristics[BiologicalReplicate]
+------------------------------------------------------------------------
+PURPOSE: Integer index identifying which biological replicate a row represents.
+
+EXTRACTION RULES:
+- Infer from experimental design description in METHODS.
+- Number of biological replicates stated explicitly (e.g., "n=6 patients").
+- Each patient/sample/animal is one biological replicate.
+- Sequential integers starting from 1.
+
+VALUE FORMAT:
+- Integer: 1, 2, 3, ...
+- "not applicable" (rarely used, e.g., PXD019113)
+
+ASSIGNMENT RULES:
+- For label-free: each unique biological sample gets its own BiologicalReplicate number.
+  Fractions of the same sample share the same BiologicalReplicate number.
+- For TMT: multiple rows per raw file (one per label channel) share the same
+  BiologicalReplicate if they come from the same biological sample. Different
+  channels from different patients get different BiologicalReplicate numbers.
+- For SILAC: rows for the same raw file but different SILAC states (heavy/medium/light)
+  may share the same BiologicalReplicate if they represent the same biological sample.
+
+TEXT SIGNALS:
+- "n=X biological replicates", "X patients", "triplicates" -> total count
+- Each named sample or patient corresponds to one BiologicalReplicate integer.
+
+------------------------------------------------------------------------
+1.11 Characteristics[Label]
+------------------------------------------------------------------------
+PURPOSE: Quantification label type applied to the sample.
+
+EXTRACTION RULES:
+- Search METHODS for labeling strategy: "label-free", "TMT", "iTRAQ", "SILAC".
+- Identify specific label channels in multiplexed experiments.
+
+VALUE FORMAT:
+- Label-free: "AC=MS:1002038;NT=label free sample" (most common ontology form)
+  OR "label free sample" OR "label free" (simpler forms also observed)
+- TMT 6-plex channels: "TMT126", "TMT127N", "TMT127C", "TMT128N", "TMT128C",
+  "TMT129N", "TMT129C", "TMT130N", "TMT130C", "TMT131"
+- TMT 10/11-plex: same naming convention with N/C suffixes for isobaric channels
+- iTRAQ 4-plex: "AC=MS:1002624;NT=iTRAQ reagent 114", "AC=MS:1002625;NT=iTRAQ reagent 115",
+  "AC=MS:1002626;NT=iTRAQ reagent 116", "AC=MS:1002627;NT=iTRAQ reagent 117"
+- SILAC: "SILAC heavy", "SILAC medium", "SILAC light"
+  - Alternatively: "metabolic label" (generic term for SILAC)
+  - Sometimes just descriptive: "heavy", "medium", "light"
+
+TEXT SIGNALS:
+- "label-free quantification", "LFQ" -> label free sample
+- "TMT labeling", "TMT6plex", "TMT10plex", "tandem mass tags" -> TMT channels
+- "iTRAQ", "isobaric tags" -> iTRAQ channels
+- "SILAC", "heavy isotope labeling", "Arg10/Lys8" -> SILAC heavy/light
+- "triplex SILAC" -> heavy/medium/light
+
+DESIGN RULE FOR TMT:
+- Multiple rows per raw file, one row per TMT channel (patient/condition)
+- Channels: TMT126, TMT127N, TMT127C, TMT128N, TMT128C, TMT129N, TMT129C,
+  TMT130N, TMT130C, TMT131
+- Mapping channels to samples derived from experimental design described in methods
+
+------------------------------------------------------------------------
+1.12 Characteristics[CleavageAgent]
+------------------------------------------------------------------------
+PURPOSE: Protease(s) used for sample digestion.
+
+EXTRACTION RULES:
+- Search METHODS for "digestion", "cleaved with", "protease", enzyme names.
+- Use ontology encoding: NT=EnzymeName;AC=OntologyCode
+
+VALUE FORMAT:
+- Full encoding: "AC=MS:1001251;NT=Trypsin" (most common)
+- With target residues: less common in this column, more in annotation
+- Multiple enzymes: CleavageAgent.1 for secondary enzyme
+
+ONTOLOGY CODES:
+- Trypsin: AC=MS:1001251;NT=Trypsin
+- Trypsin/P (cuts before proline): AC=MS:1001313;NT=trypsin/P  (or NT=Trypsin/P)
+- Lys-C: AC=MS:1001309;NT=Lys-C
+- Chymotrypsin: AC=MS:1001306;NT=Chymotrypsin
+- Asp-N: AC=MS:1001307;NT=Asp-N
+- Glu-C (V8): AC=MS:1001917;NT=Glu-C
+- Lys-N: AC=MS:1001958;NT=Lys-N
+- unspecific cleavage: AC=MS:1001956;NT=unspecific cleavage
+  (used for MHC peptidome/HLA studies -- no in vitro digestion)
+- N-glycosidase F (PNGaseF): AC=CHMO:0002921;NT=N-glycosidase F
+
+MULTI-ENZYME PATTERNS:
+- CleavageAgent = Trypsin AND CleavageAgent.1 = Lys-C:
+  Combined Lys-C + Trypsin digestion protocol. Very common in high-depth proteomics.
+- CleavageAgent = Trypsin AND CleavageAgent.1 = Lys-C AND CleavageAgent.2 = Chymotrypsin:
+  Triple enzyme digestion (PXD013234 serum study)
+- Unspecific cleavage alone: MHC ligandome / immunopeptidomics studies (no trypsin)
+
+TEXT SIGNALS:
+- "trypsin digestion", "trypsin-digested", "digested with trypsin" -> Trypsin
+- "Lys-C and trypsin", "Lys-C followed by trypsin" -> Lys-C + Trypsin (both)
+- "LysC/trypsin double digestion" -> both CleavageAgent entries
+- "unspecific cleavage" / "no protease digestion" / immunopeptidome -> unspecific cleavage
+- "chymotrypsin" -> Chymotrypsin
+- "trypsin/P" -> Trypsin/P (cuts even before Pro, used when Pro-containing peptides needed)
+
+------------------------------------------------------------------------
+1.13 Characteristics[Modification] and Modification.1, .2, ...
+------------------------------------------------------------------------
+PURPOSE: Post-translational modifications and chemical modifications searched.
+
+EXTRACTION RULES:
+- Search METHODS for "variable modifications", "fixed modifications", "search parameters".
+- Common software: MaxQuant, Mascot, Andromeda, Sequest/PD, MSAmanda.
+- Each modification occupies one Modification column slot (.1, .2, .3, ...).
+
+VALUE FORMAT (full encoding):
+  NT=ModName;AC=UNIMOD:XXXX;TA=ResidueList;MT=Fixed|Variable[;PP=Position]
+  Where:
+  - NT = modification name
+  - AC = UNIMOD accession (UNIMOD:4, UNIMOD:35, etc.)
+  - TA = target amino acid(s) (single letter codes, comma-separated if multiple)
+  - MT = modification type: "Fixed" or "Variable"
+  - PP = position specificity (optional): "Any N-term", "Protein N-term",
+    "Protein C-term", "Anywhere"
+  - MM = monoisotopic mass shift (optional)
+  - CF = chemical formula (optional)
+
+COMMON FIXED MODIFICATIONS:
+- Carbamidomethylation of Cys (IAA alkylation):
+  NT=Carbamidomethyl;AC=UNIMOD:4;TA=C;MT=Fixed
+  (most common fixed mod in all datasets)
+- TMT6plex on Lys:
+  NT=TMT6plex;AC=UNIMOD:737;TA=K;MT=Fixed
+- TMT6plex on N-terminus:
+  NT=TMT6plex;AC=UNIMOD:737;PP=Any N-term;MT=Fixed
+- Carbamidomethyl on Lys (for TMT-specific protocol):
+  NT=Carbamidomethyl;AC=UNIMOD:4;TA=K;MT=Fixed
+
+COMMON VARIABLE MODIFICATIONS:
+- Oxidation of Met:
+  NT=Oxidation;AC=UNIMOD:35;MT=Variable;TA=M
+- Acetylation of protein N-terminus:
+  NT=Acetyl;AC=UNIMOD:1;PP=Protein N-term;MT=Variable
+  OR NT=Acetyl;AC=UNIMOD:67;PP=Protein N-term;MT=variable (alternative AC)
+- Deamidation of Asn/Gln:
+  NT=deamidated;AC=UNIMOD:7;TA=N,Q;MT=Variable
+  OR NT=Deamidated;AC=UNIMOD:7;TA=N,Q;MT=Variable
+- Phosphorylation:
+  NT=Phospho;AC=UNIMOD:21;TA=S,T,Y;MT=Variable
+- Pyroglutamate from N-terminal Gln:
+  NT=Gln->pyro-Glu;AC=UNIMOD:28;PP=Any N-term;MT=Variable
+- Pyroglutamate from N-terminal Glu:
+  NT=Gln->pyro-Glu;AC=UNIMOD:27;PP=Any N-term;MT=Variable
+  (Note: both UNIMOD:27 and UNIMOD:28 appear; 28 = Gln->pyro-Glu, 27 = Glu->pyro-Glu)
+- N-terminal cyclization (cyclization of Q):
+  NT=cyclization;AC=MOP:0000561;PP=Any N-term;TA=Q;MT=Variable
+  (alternative encoding for same event)
+- Propionamide (from acrylamide exposure):
+  NT=Propionamide;AC=UNIMOD:24;TA=C;MT=Variable
+- Ubiquitin remnant (diGly):
+  NT=GlyGly;AC=UNIMOD:121;TA=K;MT=Variable
+- Met-loss:
+  NT=Met-loss;AC=UNIMOD:765;PP=Protein N-term;MT=Variable
+- Met-loss+Acetyl:
+  NT=Met-loss+Acetyl;AC=UNIMOD:766;PP=Protein N-term;MT=Variable
+- Oxidation of Pro:
+  NT=Oxidation;AC=UNIMOD:35;MT=Variable;TA=P (for ECM/collagen proline hydroxylation)
+- Ammonium loss:
+  NT=Ammonium;AC=UNIMOD:989;TA=D,E;MT=variable
+- Ammonia-loss (from N-terminal Cys or Asn):
+  NT=Ammonia-loss;AC=UNIMOD:385;MT=variable
+
+KEY RULES FOR MODIFICATION ANNOTATION:
+1. Carbamidomethyl (UNIMOD:4) on Cys is nearly universal when IAA/iodoacetamide used.
+2. Oxidation (UNIMOD:35) on Met is nearly always Variable.
+3. TMT experiments add TMT6plex as Fixed on both K residues and protein N-termini.
+4. Phosphoproteomics studies add Phospho (UNIMOD:21) on S,T,Y as Variable.
+5. When deamidation searched: UNIMOD:7 on N,Q as Variable.
+6. Multiple Modification columns (.1, .2, .3...) accommodate all searched mods.
+7. Different rows in the same SDRF may have slightly different UNIMOD accession numbers
+   in the .1, .2 slots due to data generation artifacts (e.g., UNIMOD:35 vs :36 vs :37
+   across rows 2-4 in the same dataset). This is a known data quality issue in training data.
+
+POSITIONAL NOTES:
+- "PP=Protein N-term" = only at actual protein N-terminus
+- "PP=Any N-term" = at any peptide N-terminus (after trypsin cleavage = any peptide)
+- "PP=Anywhere" = on any residue regardless of position
+
+------------------------------------------------------------------------
+1.14 Characteristics[AlkylationReagent]
+------------------------------------------------------------------------
+PURPOSE: Chemical used for cysteine alkylation.
+
+EXTRACTION RULES:
+- Search METHODS for "IAA", "iodoacetamide", "NEM", "MMTS", "acrylamide".
+- Most commonly left as "Not Applicable" (when the modification is captured in Modification column instead).
+
+VALUE FORMAT:
+- "IAA" or "iodoacetamide" or text description
+- In some SDRFs explicitly filled: "IAA" (PXD011050, PXD021874)
+- In most SDRFs: "Not Applicable"
+
+VALUES OBSERVED:
+- "IAA" (PXD011050 Haloferax, PXD021874 Haloferax)
+- "Not Applicable" (most datasets)
+
+NOTE: When AlkylationReagent is "Not Applicable", the alkylation is still typically
+captured as the Carbamidomethyl (UNIMOD:4) Fixed modification on Cys.
+
+------------------------------------------------------------------------
+1.15 Characteristics[ReductionReagent]
+------------------------------------------------------------------------
+PURPOSE: Chemical used for disulfide bond reduction.
+
+EXTRACTION RULES:
+- Search METHODS for "DTT", "TCEP", "beta-mercaptoethanol", "reduction".
+
+VALUE FORMAT:
+- "DTT" (most common when explicitly filled)
+- "Not Applicable" (most datasets -- typically implicit with alkylation)
+
+VALUES OBSERVED:
+- "DTT" (PXD011050, PXD021874 -- explicitly set for Haloferax datasets)
+- "Not Applicable" (all other datasets)
+
+------------------------------------------------------------------------
+1.16 Characteristics[MaterialType]
+------------------------------------------------------------------------
+PURPOSE: Type of biological material.
+
+EXTRACTION RULES:
+- Infer from sample description: is it whole tissue, cell line, cell culture, etc.
+
+VALUE FORMAT / VALUES OBSERVED:
+- "tissue" -- bulk tissue sample (most human cancer/disease studies)
+- "cell" -- cells from culture or cell suspension (not a cell line per se, but cellular)
+- "cell line" -- established cell line maintained in culture
+- "Cell line" -- same as above (mixed case)
+- "organism part" -- for organ fractions/organism part without full tissue assignment
+- "lysate" -- cell lysate (e.g., yeast in PXD009815)
+- "bulk tissue" -- synonymous with tissue (PXD009602)
+- "bacterial strain" -- for bacterial organisms (PXD017035)
+- "Formalin-fixed paraffin-embedded tissue" (FFPE) -- for FFPE tissue (PXD006401)
+- "organism part (FFPE)" -- FFPE tissue variant
+
+TEXT SIGNALS:
+- "patient biopsy", "tissue resection", "surgical specimens" -> tissue
+- "cell line grown in", "cultured cells" -> cell line
+- "primary cells", "freshly isolated cells" -> cell
+- "whole cell lysate", "lysate" -> lysate
+- "FFPE", "formalin-fixed" -> Formalin-fixed paraffin-embedded tissue
+
+------------------------------------------------------------------------
+1.17 Characteristics[Strain]
+------------------------------------------------------------------------
+PURPOSE: Organism strain designation (particularly for microbial/model organisms).
+
+EXTRACTION RULES:
+- Search for specific strain name (e.g., "RR01", "DS2", "H53").
+- "Not Applicable" for human/mouse if no specific strain designation.
+
+VALUES OBSERVED:
+- "RR01", "RR02", "RR03" (Haloferax volcanii strains, PXD011050)
+- "H53" (Haloferax volcanii strain, PXD021874)
+- "DS2" combined with organism name (Haloferax volcanii DS2)
+- "Caucasian" (misuse as ancestry category in PXD011967)
+
+------------------------------------------------------------------------
+1.18 Characteristics[Genotype] / Characteristics[GeneticModification]
+------------------------------------------------------------------------
+PURPOSE: Specific genetic variant or modification.
+
+EXTRACTION RULES:
+- Search for KO, KD, overexpression, mutation, transgene in METHODS.
+- "Not Applicable" when standard wild-type or unmodified cells.
+
+VALUES OBSERVED: Almost exclusively "Not Applicable" in training set.
+
+------------------------------------------------------------------------
+1.19 Characteristics[Treatment]
+------------------------------------------------------------------------
+PURPOSE: Experimental treatment applied to the sample.
+
+EXTRACTION RULES:
+- Search METHODS/ABSTRACT for "treated with", "stimulated with", "inhibitor", "drug".
+- Multiple treatment columns (Treatment, Treatment.1, etc.) when multiple factors.
+
+VALUE FORMAT:
+- Free text: "RAP" (rapamycin), "DMSO", "IFNy", "mock", "MCM",
+  "BRAF inhibitor dabrafenib", "none", "control"
+
+VALUES OBSERVED (from SDRF analysis):
+- PXD009157: Treatment = "RAP" (rapamycin treatment of Plasmodium)
+- PXD012143: Treatment = "DMSO" (vehicle control)
+- PXD013923: Treatment[0] = "none"/"control", Treatment[1] = "BRAF inhibitor dabrafenib"
+- PXD015957: Treatment = "IFNy"
+- PXD011799: Treatment = "mock"/"MCM"
+
+------------------------------------------------------------------------
+1.20 Characteristics[DiseaseTreatment]
+------------------------------------------------------------------------
+PURPOSE: Clinical treatment of patients (distinct from experimental treatment).
+Almost always "Not Applicable" unless a specific clinical treatment is under study.
+
+------------------------------------------------------------------------
+1.21 Characteristics[Compound] / Characteristics[ConcentrationOfCompound]
+------------------------------------------------------------------------
+PURPOSE: Chemical compound used in the experiment (drug, substrate, etc.).
+
+VALUE FORMAT:
+- Compound: free text or "Not Applicable"
+- ConcentrationOfCompound: numeric with units or "Not Applicable"
+
+VALUES OBSERVED:
+- PXD017201: Compound = "drug MAPK-inhibitors" (oncology treatment study)
+- PXD018594: FactorValue[multiplicities of infection] contains MOI = 0.01, 0.001
+
+------------------------------------------------------------------------
+1.22 Characteristics[Time] / Characteristics[SamplingTime]
+------------------------------------------------------------------------
+PURPOSE: Time point of sampling or treatment duration.
+
+VALUE FORMAT:
+- "30m" (30 minutes), "1 day", "2 day", "2 days"
+- Numeric + unit
+
+VALUES OBSERVED:
+- PXD012143: Time = "30m" (30-minute treatment)
+- PXD018594: Time = "1 day", "2 day", "2 days" (days post-infection)
+
+------------------------------------------------------------------------
+1.23 Characteristics[Temperature]
+------------------------------------------------------------------------
+PURPOSE: Experimental temperature. Almost always "Not Applicable".
+
+------------------------------------------------------------------------
+1.24 Characteristics[Depletion]
+------------------------------------------------------------------------
+PURPOSE: Whether abundant proteins were depleted from the sample.
+
+VALUES OBSERVED:
+- "depletion" (PXD016002 CSF study -- abundant protein depletion)
+- "no depletion" (PXD013234)
+- "Not Applicable" (most datasets)
+
+------------------------------------------------------------------------
+1.25 Characteristics[PooledSample]
+------------------------------------------------------------------------
+PURPOSE: Description of pooled samples. Rarely used.
+
+VALUES OBSERVED:
+- PXD013753: PooledSample = "TW1-Pool1-ctrl ApoE3/3 41/42" (pool description)
+- "Not Applicable" (most datasets)
+
+------------------------------------------------------------------------
+1.26 Characteristics[Specimen]
+------------------------------------------------------------------------
+PURPOSE: Type of specimen (e.g., biopsy, biopsy core, FFPE section).
+
+VALUES OBSERVED:
+- "Not Applicable" (most datasets)
+- PXD013737: Specimen = "Not Applicable" (though column present)
+- PXD015957: Specimen used for cancer vs. matched tissue
+
+------------------------------------------------------------------------
+1.27 Characteristics[SpikedCompound]
+------------------------------------------------------------------------
+PURPOSE: External proteins/peptides spiked in for quantification standards.
+
+VALUE FORMAT:
+- Full compound specification: CT=mixture;QY=amount;CN=name;CV=catalog_source
+  OR: SP=species;CT=type;QY=amount;AC=accession
+
+VALUES OBSERVED (PXD009815 UPS1 spike-in yeast study):
+- "CT=mixture;QY=10 amol;CN=UPS1;CV=Standards Research Group"
+
+VALUES OBSERVED (PXD012986 Mus musculus C2C12 with many protein spikes):
+- "SP=Homo sapiens;CT=protein;QY=1 pmol;AC=P37840"
+- Multiple SpikedCompound.1 through .12 for many spiked proteins
+
+------------------------------------------------------------------------
+1.28 Characteristics[SyntheticPeptide]
+------------------------------------------------------------------------
+PURPOSE: Whether the sample contains synthetic peptides.
+
+VALUES OBSERVED:
+- "not synthetic" (PXD016837, PXD015957)
+- "not applicable" (PXD018594)
+- "Not Applicable" (most datasets)
+
+------------------------------------------------------------------------
+1.29 Characteristics[Staining]
+------------------------------------------------------------------------
+PURPOSE: Staining protocol, mainly for FFPE tissues.
+
+VALUES OBSERVED:
+- PXD006401: Staining = "H&E" or "Alcian Blue" (FFPE tissue sections)
+- "Not Applicable" (most datasets)
+
+------------------------------------------------------------------------
+1.30 Characteristics[GrowthRate]
+------------------------------------------------------------------------
+PURPOSE: For cell cultures or microorganisms, the growth phase/rate.
+
+VALUES OBSERVED: Almost always "Not Applicable".
+
+------------------------------------------------------------------------
+1.31 Characteristics[Bait]
+------------------------------------------------------------------------
+PURPOSE: Bait protein for AP-MS (affinity purification) or Co-IP experiments.
+
+VALUES OBSERVED:
+- PXD018117: Bait = "E" (for SARS-CoV-2 E protein)
+- "Not Applicable" (most datasets)
+
+------------------------------------------------------------------------
+1.32 Characteristics[AnatomicSiteTumor] / Tumor columns
+------------------------------------------------------------------------
+PURPOSE: Site/size/grade/stage of tumor.
+
+COLUMNS:
+- AnatomicSiteTumor: anatomical location of tumor
+- TumorCellularity: percent tumor cells
+- TumorGrade: grade I/II/III/IV
+- TumorSize: size in cm (e.g., "6.5cm")
+- TumorSite: more specific site
+- TumorStage: clinical staging (e.g., pT3a, Stage II)
+
+VALUES OBSERVED:
+- PXD013523: TumorSize="6.5cm", TumorStage not in these columns (moved to Age field as "pT3a")
+- "Not Applicable" for all tumor columns in non-cancer studies
+
+TEXT SIGNALS:
+- Tumor pathology report mentions in METHODS/RESULTS
+- TNM staging system notations
+
+------------------------------------------------------------------------
+1.33 Comment[Instrument]
+------------------------------------------------------------------------
+PURPOSE: Mass spectrometer instrument name and PSI-MS ontology code.
+
+EXTRACTION RULES:
+- Search METHODS for instrument model, manufacturer.
+- Use format: NT=InstrumentName;AC=MS:XXXXXXX
+
+VALUE FORMAT: "NT=InstrumentName;AC=MS:XXXXXXX"
+
+ONTOLOGY CODES (PSI-MS):
+- LTQ Orbitrap Velos: AC=MS:1001742;NT=LTQ Orbitrap Velos
+- LTQ Orbitrap Elite: AC=MS:1001910;NT=LTQ Orbitrap Elite
+- LTQ Orbitrap: AC=MS:1000449;NT=LTQ Orbitrap  (older Orbitrap)
+- LTQ Orbitrap XL: "LTQ Orbitrap XL" (free text observed in PXD009602)
+- LTQ: AC=MS:1000447;NT=LTQ  (simple LTQ ion trap)
+- Q Exactive: AC=MS:1001911;NT=Q Exactive
+- Q Exactive Plus: AC=MS:1002634;NT=Q Exactive Plus
+- Q Exactive HF: AC=MS:1002523;NT=Q Exactive HF
+- Q Exactive HF-X: AC=MS:1002877;NT=Q Exactive HF-X
+- Orbitrap Fusion: AC=MS:1002415;NT=Orbitrap Fusion
+- Orbitrap Fusion Lumos: AC=MS:1002732;NT=Orbitrap Fusion Lumos
+  (also seen as: AC=MS:1002731;NT=Orbitrap Fusion Lumos -- variant AC)
+- Orbitrap Exploris 480: AC=MS:1003028;NT=Orbitrap Exploris 480
+
+NAMING PATTERNS:
+- "Q Exactive" in paper -> Q Exactive (MS:1001911)
+- "Orbitrap Fusion Lumos" or "Fusion Lumos" -> Orbitrap Fusion Lumos (MS:1002732)
+- "Q Exactive HF" -> Q Exactive HF (MS:1002523)
+- "LTQ Orbitrap Velos" or "Orbitrap Velos" -> LTQ Orbitrap Velos (MS:1001742)
+- "Q Exactive HF-X" -> Q Exactive HF-X (MS:1002877)
+
+MULTIPLE INSTRUMENTS:
+- Some datasets used two instruments: Instrument and Instrument.1 columns both filled.
+  Example PXD011175: "NT=Q Exactive;AC=MS:1001911" and "NT=Q Exactive HF-X;AC=MS:1002877"
+  (one for unfractionated, one for phospho-enriched fractions)
+
+------------------------------------------------------------------------
+1.34 Comment[MS2MassAnalyzer]
+------------------------------------------------------------------------
+PURPOSE: The mass analyzer used for MS2 fragmentation spectra.
+
+VALUE FORMAT: "AC=MS:XXXXXX; NT=AnalyzerName"
+
+ONTOLOGY CODES:
+- Orbitrap: AC=MS:1000484; NT=Orbitrap  (space before NT= is inconsistency in data)
+  OR: AC=MS:1000484;NT=Orbitrap
+- Ion trap: AC=MS:1000264;NT=ion trap
+  OR: "AC=MS:1000264; NT=Ion Trap"
+
+NOTE: For Q Exactive instruments, MS2 is measured in Orbitrap (high-res).
+For LTQ Orbitrap instruments, MS2 can be either ion trap (lower res) or Orbitrap (higher res).
+
+TEXT SIGNALS:
+- "HCD scans", "Orbitrap detection" -> Orbitrap
+- "IT MS2", "ion trap" -> ion trap
+- "DDA" with "top 10/15/20" acquisition -> ion trap typically for LTQ instruments
+
+------------------------------------------------------------------------
+1.35 Comment[FragmentationMethod]
+------------------------------------------------------------------------
+PURPOSE: Fragmentation type used in MS2.
+
+VALUE FORMAT: "AC=MS:XXXXXX;NT=MethodName" or free text
+
+ONTOLOGY CODES:
+- HCD: AC=MS:1000422;NT=HCD  (most common for Orbitrap instruments)
+- CID: AC=MS:1000133;NT=CID
+- ETD: no standard AC seen; sometimes just "ETD"
+- HCD also: "NT=HCD; AC = PRIDE:0000590" (alternate coding with PRIDE AC)
+- "collision-induced dissociation;AC=MS:1000133" (expanded form of CID)
+- "MS:1002481" (stepped HCD variant)
+
+INSTRUMENT-METHOD CORRELATIONS:
+- Q Exactive instruments: almost always HCD
+- LTQ Orbitrap Velos: CID or ETD (or both in alternating scans)
+- Orbitrap Fusion Lumos: HCD primarily; can also do ETD/EThcD
+
+TEXT SIGNALS:
+- "HCD fragmentation", "NCE" -> HCD
+- "CID fragmentation", "collision-induced dissociation" -> CID
+- "ETD fragmentation", "electron transfer dissociation" -> ETD
+- "alternating CID and ETD" -> both methods, rows differ
+
+------------------------------------------------------------------------
+1.36 Comment[CollisionEnergy]
+------------------------------------------------------------------------
+PURPOSE: The normalized collision energy used for fragmentation.
+
+VALUE FORMAT:
+- "XX% NCE" or "XX NCE" or "XX%" (percentage)
+- Multiple stepped energies: "25%; 30%; 35% NCE" (for stepped HCD)
+
+VALUES OBSERVED:
+- "25 NCE", "25% NCE"
+- "27% NCE"
+- "28 NCE"
+- "30% NCE", "30 NCE"
+- "35% NCE", "35 NCE"
+- "27% NCE" (PXD011050, PXD019113)
+- "25%; 30%; 35% NCE" (PXD021874 -- stepped HCD)
+- "Not Applicable" (when no specific collision energy reported)
+
+TEXT SIGNALS:
+- "normalized collision energy of X%" -> XX%
+- "NCE = X" -> XX NCE
+- "stepped NCE" / "stepped HCD" -> multiple values
+
+------------------------------------------------------------------------
+1.37 Comment[AcquisitionMethod]
+------------------------------------------------------------------------
+PURPOSE: Data acquisition mode.
+
+VALUE FORMAT:
+- "data-dependent acquisition" OR "DDA"
+- "data-independent acquisition" OR "DIA"
+- "Not Applicable"
+
+VALUES OBSERVED:
+- DDA files: most training datasets use DDA (implied by "Not Applicable" in this field)
+- DIA files: PXD010357 raw files have "-DIA" in filename; Comment[AcquisitionMethod] implied
+- PXD016002: AcquisitionMethod not explicitly listed but TMT/DDA implied
+
+TEXT SIGNALS:
+- "DDA", "data-dependent", "top N data-dependent" -> DDA
+- "DIA", "data-independent", "SWATH", "BoxCar" -> DIA
+
+------------------------------------------------------------------------
+1.38 Comment[PrecursorMassTolerance]
+------------------------------------------------------------------------
+PURPOSE: Precursor ion mass tolerance for database search.
+
+VALUE FORMAT:
+- "X ppm" (e.g., "4.5 ppm", "5 ppm", "10 ppm", "20 ppm", "25 ppm")
+
+VALUES OBSERVED (across all training data):
+- 4.5 ppm (MaxQuant default for Orbitrap)
+- 5 ppm (strict Orbitrap tolerance)
+- 6 ppm
+- 7 ppm
+- 10 ppm
+- 20 ppm (common Orbitrap tolerance, less strict)
+- 25 ppm
+- "Not Applicable" (a few datasets missing this field)
+
+CORRELATION WITH INSTRUMENT:
+- Q Exactive / Orbitrap Fusion: typically 4.5-10 ppm
+- LTQ Orbitrap Velos/Elite: 4.5-20 ppm
+- LTQ: 10-20 ppm (lower resolution precursor)
+
+TEXT SIGNALS:
+- "precursor mass tolerance of X ppm" -> X ppm
+- "X ppm window" -> X ppm
+- MaxQuant default is 4.5 ppm for first search, 4.5 ppm for main search
+
+------------------------------------------------------------------------
+1.39 Comment[FragmentMassTolerance]
+------------------------------------------------------------------------
+PURPOSE: Fragment ion mass tolerance for database search.
+
+VALUE FORMAT:
+- "X Da" (e.g., "0.5 Da", "0.4 Da", "0.02 Da")
+- "X ppm" (when high-res MS2 used, e.g., "0.05 Da" or "0.05 m/z")
+- "X mmu" (rarely)
+
+VALUES OBSERVED:
+- 0.02 Da (high-resolution HCD, Q Exactive / Orbitrap)
+- 0.05 Da (high-resolution)
+- 0.07 Da (moderate Orbitrap)
+- 0.08 Da
+- 0.5 Da / 0.5 m/z (ion trap MS2, CID or ETD)
+- 0.4 Da
+- 0.6 Da
+- 0.8 Da
+- 1.0005 Da (ETD fragment tolerance)
+- 20 ppm (some studies expressing in ppm for Orbitrap MS2)
+
+CORRELATIONS:
+- HCD on Q Exactive/Orbitrap Fusion -> low Da tolerance (0.02-0.05 Da or 20 ppm)
+- CID on LTQ ion trap -> higher Da tolerance (0.5-1.0 Da)
+- ETD on LTQ -> ~0.5-1.0 Da
+
+TEXT SIGNALS:
+- "fragment mass tolerance of X Da" -> X Da
+- "X Da fragment tolerance" -> X Da
+- "0.02 Da" typically means high-res Orbitrap MS2
+- "0.5 Da" typically means low-res ion trap MS2
+
+------------------------------------------------------------------------
+1.40 Comment[FractionIdentifier]
+------------------------------------------------------------------------
+PURPOSE: Sequential fraction number within a fractionated sample.
+
+VALUE FORMAT:
+- Integer: 1, 2, 3, ..., N
+- Corresponds to the fraction number for fractionated datasets
+- All rows in non-fractionated datasets still get FractionIdentifier=1
+
+RULES:
+- Non-fractionated: FractionIdentifier = 1 for all rows
+- Fractionated: sequential integers starting at 1 up to N fractions
+- Each fraction is a separate raw file
+- Rows with the same raw file AND same BiologicalReplicate but different TMT labels
+  share the same FractionIdentifier
+
+TEXT SIGNALS:
+- "offline fractionation", "basic RP fractionation", "SAX fractionation" -> multiple fractions
+- Filename contains "Fr01", "Fr02", "Frac01" etc. -> fraction number from filename
+- "10 fractions", "48 fractions" in methods -> total fraction count
+
+------------------------------------------------------------------------
+1.41 Comment[FractionationMethod]
+------------------------------------------------------------------------
+PURPOSE: The offline fractionation method used.
+
+VALUE FORMAT: PRIDE ontology encoded or free text
+
+ONTOLOGY CODES (PRIDE):
+- High-pH reversed-phase (bRP/hpHRP): AC=PRIDE:0000564;NT=High-pH reversed-phase...
+  Full form: "NT=High-pH reversed-phase chromatography (hpHRP);AC=PRIDE:0000564"
+  Short form: "NT=High-pH reversed-phase chromatography;AC=PRIDE:0000564"
+- SAX (strong anion exchange): AC=PRIDE:0000558;NT=strong anion-exchange chromatography
+- SCX (strong cation exchange): AC=PRIDE:0000561;NT=Strong cation-exchange chromatography (SCX)
+- SDS-PAGE: AC=PRIDE:0000124;NT=SDS-PAGE
+- Reversed-phase: AC=PRIDE:0000563;NT=Reversed-phase chromatography (RP)
+  OR: AC=PRIDE:0000563;NT=Reversed-phase chromatography
+- HPLC-based: AC=PRIDE:0000565;NT=High-performance liquid chromatography
+- No fractionation: "no fractionation"
+- "Not Applicable"
+
+VALUES OBSERVED:
+- "NT=High-pH reversed-phase chromatography (hpHRP);AC=PRIDE:0000564" (most common when fractionated)
+- "NT=High-performance liquid chromatography;AC=PRIDE:0000565"
+- "NT=Strong cation-exchange chromatography (SCX);AC=PRIDE:0000561"
+- "NT=Reversed-phase chromatography (RP);AC=PRIDE:0000563"
+- "no fractionation"
+- "Not Applicable"
+
+TEXT SIGNALS:
+- "basic reversed-phase", "high-pH RP", "bRP", "hpHRP" -> High-pH RP (PRIDE:0000564)
+- "SAX fractionation", "strong anion exchange" -> SAX (PRIDE:0000558)
+- "SCX fractionation", "strong cation exchange" -> SCX (PRIDE:0000561)
+- "SDS-PAGE", "gel separation" -> SDS-PAGE (PRIDE:0000124)
+- "offline RP-LC" -> Reversed-phase (PRIDE:0000563)
+
+------------------------------------------------------------------------
+1.42 Comment[NumberOfFractions]
+------------------------------------------------------------------------
+PURPOSE: Total number of fractions collected.
+
+VALUE FORMAT: Integer (e.g., "10", "24", "48")
+
+VALUES OBSERVED: "Not Applicable" in most datasets; integer when present.
+
+------------------------------------------------------------------------
+1.43 Comment[NumberOfMissedCleavages]
+------------------------------------------------------------------------
+PURPOSE: Maximum number of missed cleavage sites allowed in database search.
+
+VALUE FORMAT: Integer: "0", "1", "2"
+
+VALUES OBSERVED:
+- "2" (most common -- allows up to 2 missed cleavages)
+- "1" (stricter)
+- "0" (fully tryptic, no missed cleavages)
+- "Not Applicable"
+
+TEXT SIGNALS:
+- "up to X missed cleavages", "X missed cleavage sites allowed" -> integer
+
+------------------------------------------------------------------------
+1.44 Comment[EnrichmentMethod]
+------------------------------------------------------------------------
+PURPOSE: Specific enrichment protocol for PTM or protein subset.
+
+VALUE FORMAT: Free text or ontology (PRIDE codes)
+
+VALUES OBSERVED:
+- "enrichment of phosphorylated Protein" (PXD000070, PXD008012, PXD011175, PXD012255)
+- "Fe(III)-IMAC" (PXD011175 -- iron(III)-IMAC for phospho enrichment)
+- "TIO2" (titanium dioxide phospho enrichment, PXD013923)
+- "no enrichment" (PXD011799, PXD019113)
+- "Not Applicable" (most non-enriched datasets)
+- EnrichmentMethod.1 for secondary enrichment method
+
+TEXT SIGNALS:
+- "IMAC enrichment", "Fe3+-IMAC", "TiO2 enrichment" -> phospho enrichment
+- "anti-phospho antibody", "phosphopeptide enrichment" -> phospho enrichment
+- "diGly enrichment", "ubiquitin remnant" -> GlyGly/ubiquitin enrichment
+- "HLA pulldown", "IP with anti-HLA antibody" -> MHC ligandome enrichment
+
+------------------------------------------------------------------------
+1.45 Comment[GradientTime]
+------------------------------------------------------------------------
+PURPOSE: Duration of the LC gradient.
+
+VALUE FORMAT: "X min" (e.g., "90 min", "120 min", "320 min")
+
+VALUES OBSERVED: "Not Applicable" in most datasets; gradient time when reported.
+
+TEXT SIGNALS:
+- "X min gradient", "gradient length of X min" -> X min
+
+------------------------------------------------------------------------
+1.46 Comment[FlowRateChromatogram]
+------------------------------------------------------------------------
+PURPOSE: LC flow rate. Almost always "Not Applicable".
+
+------------------------------------------------------------------------
+1.47 Comment[IonizationType]
+------------------------------------------------------------------------
+PURPOSE: Ionization method used. Almost always ESI/nanoESI; rarely populated.
+Values: "Not Applicable" in most training datasets.
+
+------------------------------------------------------------------------
+1.48 Comment[Separation]
+------------------------------------------------------------------------
+PURPOSE: Chromatographic separation technique for LC-MS.
+
+VALUE FORMAT: PRIDE ontology
+
+VALUES OBSERVED:
+- "AC=PRIDE:0000563;NT=Reversed-phase chromatography" (most common when filled)
+- "Not Applicable" (most datasets)
+
+------------------------------------------------------------------------
+1.49 FactorValue columns
+------------------------------------------------------------------------
+PURPOSE: Experimental design variables -- the key independent variables.
+FactorValue identifies what varies between sample groups.
+
+NAMING: FactorValue[descriptiveName]
+
+VALUES OBSERVED ACROSS TRAINING SET:
+- FactorValue[phenotype]: "indolent"/"aggressive" (PXD008012),
+  "tumors nearby tissues"/"non-cancerous" (PXD008840), "control"/"early braak stage" (PXD010603),
+  "partial response(decreased stage/size of the tumor)" (PXD008440),
+  "control" (various), "malignant" (PXD009602)
+- FactorValue[disease response]: "partial response(decreased stage/size of the tumor)" (PXD008440)
+- FactorValue[HLA]: "HLA-class_I" (PXD009602)
+- FactorValue[subtype]: "not applicable"/"Inflamed A" (PXD010429)
+- FactorValue[pool]: "1" (PXD016002 -- pool number)
+- FactorValue[individual]: "DP" (PXD013765 -- patient identifier)
+- FactorValue[multiplicities of infection]: "0.01", "0.001" (PXD018594)
+
+RULES FOR FACTORVALUE vs CHARACTERISTICS:
+1. FactorValue = the variable that DEFINES the experimental groups being compared.
+2. Characteristics = fixed properties of the sample (organism, sex, age, etc.).
+3. If a property varies between groups in a controlled manner -> FactorValue.
+4. If a property is an intrinsic sample attribute -> Characteristics.
+5. Disease status often appears BOTH as Characteristics[Disease] AND FactorValue[phenotype].
+6. Treatment variables go in Characteristics[Treatment] BUT also in FactorValue when
+   it's the experimental design factor.
+
+IDENTIFYING FACTORVALUE FROM TEXT:
+- The comparison described in ABSTRACT/RESULTS indicates the experimental factor.
+- "comparing X vs. Y" -> FactorValue = X and Y
+- "disease vs. healthy control" -> FactorValue[phenotype] = disease name / "control"
+- "treated vs. untreated" -> FactorValue[treatment] = treatment name / "control"
+
+------------------------------------------------------------------------
+1.50 Usage
+------------------------------------------------------------------------
+PURPOSE: Row-level access designation indicating whether this row is public or private.
+
+VALUE FORMAT: "Public" or "Private"
+
+RULES:
+- Row 2 (first data row): always "Public"
+- Row 3 (second data row): always "Private"
+- Row 4 (third data row): always "Public"
+- The pattern alternates: Public, Private, Public, Private, ...
+- This is a structural pattern, not dependent on any metadata from pub text.
+- EXCEPTION: In some datasets, a different alternating pattern appears based on
+  experiment design (e.g., all rows for one condition = Public, all for another = Private).
+  The dominant pattern observed is strict row-by-row alternation.
+
+TEXT EVIDENCE: None needed. Pure structural assignment.
+
+================================================================================
+PART 2: CROSS-COLUMN DEPENDENCIES AND DESIGN PATTERNS
+================================================================================
+
+2.1 LABEL-FREE QUANTIFICATION (LFQ) DESIGN PATTERN
+---------------------------------------------------
+- One biological sample = one raw file = one SDRF row (when no fractionation)
+- With fractionation: one biological sample = N raw files = N rows (same BiologicalReplicate)
+- Label: "AC=MS:1002038;NT=label free sample" (all rows)
+- BiologicalReplicate: sequential 1..N for each unique biological source
+- FractionIdentifier: 1 for unfractionated; 1..N_fractions for fractionated
+
+2.2 TMT MULTIPLEXING DESIGN PATTERN
+------------------------------------
+- Multiple samples (N = plex number) per raw file
+- One SDRF row per TMT channel per raw file
+- All rows for the same raw file share: same raw filename, same instrument,
+  same modifications, same tolerances
+- Rows differ by: Label (TMT126, TMT127N, etc.), BiologicalReplicate, Disease,
+  Sex, Age, and any other per-sample attributes
+- FractionIdentifier = fraction number (same for all channels in same fraction)
+- With fractionation: same fraction repeated for each channel
+
+2.3 SILAC DESIGN PATTERN
+------------------------
+- Two or three rows per raw file (heavy/light or heavy/medium/light)
+- Same raw file, different labels (SILAC heavy, SILAC medium, SILAC light)
+- BiologicalReplicate differs between the metabolically labeled groups
+- One experimental condition per SILAC state
+- With fractionation: N_fractions × N_SILAC_states = total row count
+
+2.4 PHOSPHOPROTEOMICS DESIGN PATTERN
+--------------------------------------
+- Enrichment column filled: "enrichment of phosphorylated Protein"
+- Additional Modification column: NT=Phospho;AC=UNIMOD:21;TA=S,T,Y;MT=Variable
+- Often paired with Fe(III)-IMAC or TiO2 enrichment method
+- May have separate global proteome and phosphoproteome runs
+  (different FractionIdentifier ranges or separate SDRFs)
+
+2.5 HLA/IMMUNOPEPTIDOMICS DESIGN PATTERN
+-----------------------------------------
+- CleavageAgent = unspecific cleavage (AC=MS:1001956) -- no trypsin used
+- Fragmentation = HCD typically
+- Short peptides, no missed cleavage concept
+- FactorValue[HLA] indicating HLA class (HLA-class_I, HLA-class_II)
+- No Carbamidomethyl modification (no alkylation typically)
+- Only Oxidation (variable) or no modifications
+
+2.6 FRACTIONATION DEPENDENCY CHAIN
+------------------------------------
+- FractionationMethod <-> NumberOfFractions <-> FractionIdentifier
+- If FractionationMethod = "Not Applicable" -> FractionIdentifier = 1, NumberOfFractions = NA
+- If FractionationMethod is set -> FractionIdentifier ranges from 1 to N
+- bRP fractionation typically yields 8-48 fractions
+- SAX fractionation typically yields 6-12 fractions
+
+2.7 MODIFICATION INTERDEPENDENCIES
+------------------------------------
+- If IAA/iodoacetamide used for alkylation -> Carbamidomethyl(C) as Fixed modification
+- If TMT6plex used -> TMT6plex(K) and TMT6plex(Any N-term) as Fixed modifications
+  AND the Label = TMT126/127N/127C/...
+- If SILAC used -> heavy isotope labels should ideally be listed as modifications
+  (though many SDRFs only use SILAC heavy/light in Label field, not in Modification)
+- Phospho enrichment -> Phospho(STY) as Variable modification required
+- GlyGly enrichment -> GlyGly(K) as Variable modification required
+
+2.8 DISEASE-CONTROL RELATIONSHIP
+----------------------------------
+- Rows for the same raw file with different diseases indicate TMT multiplexing
+  where both disease and control samples were measured together
+- In label-free: disease and control rows have different filenames
+- FactorValue often captures the disease/control distinction
+
+================================================================================
+PART 3: RAW DATA FILENAME PATTERNS
+================================================================================
+
+3.1 INSTRUMENT-BASED PREFIXES
+- "OR8_" or files with "Orbitrap" -> LTQ Orbitrap instrument
+- "QE" or "QEXI" or "QEx" -> Q Exactive family
+- "Lumos" -> Orbitrap Fusion Lumos
+- "20XXXXXX_" date-prefixed -> typical MaxQuant-style naming (Thermo)
+
+3.2 FRACTION IDENTIFIER IN FILENAME
+- "_Fr01", "_Fr02", "_Frac01" -> fraction number matches FractionIdentifier
+- "_f01_", "_f1_" -> fraction identifier
+- "_Fr" + number -> FractionIdentifier = number
+
+3.3 BIOLOGICAL REPLICATE IN FILENAME
+- "_1.raw", "_2.raw", "_3.raw" at end -> replicate number
+- Patient/sample codes: e.g., "Prosser_1004.raw" -> sample 1004 (patient identifier)
+- "Control1.raw", "Control2.raw" -> Control biological replicate 1, 2
+
+3.4 TMT BATCH/SET IDENTIFIERS
+- "TMT01", "TMT02", "TMT_set1" -> TMT multiplexing batch
+- Multiple batches -> same FractionIdentifier but different TMT batch = different fractionation pass
+
+3.5 EXPERIMENTAL CONDITION IN FILENAME
+- "DDA" in filename -> AcquisitionMethod = DDA
+- "DIA" in filename -> AcquisitionMethod = DIA
+- "RAFi" in filename -> BRAF inhibitor treatment
+- "IFN" -> interferon treatment
+
+3.6 PLATFORM-SPECIFIC PATTERNS
+- ".raw" extension -> Thermo Fisher instruments
+- ".d" extension -> Agilent/Bruker instruments
+- ".wiff" -> Sciex instruments
+- All training data uses ".raw" (Thermo instruments)
+
+================================================================================
+PART 4: EDGE CASES AND ERROR-PRONE SCENARIOS
+================================================================================
+
+4.1 INCONSISTENT UNIMOD ACCESSION NUMBERS ACROSS ROWS
+Problem: In many SDRFs, Modification.1, .2, etc. change their UNIMOD accession numbers
+across rows (e.g., UNIMOD:35 in row 2, UNIMOD:36 in row 3, UNIMOD:37 in row 4).
+Cause: This is a data artifact from how SDRF files were generated; the same chemical
+modification (Oxidation) is encoded but the AC increments.
+Rule: When predicting, use the correct/canonical accession consistently across all rows.
+The accession should NOT change between rows for the same modification type.
+
+4.2 SPACE INCONSISTENCIES IN ONTOLOGY ENCODING
+Problem: "AC=MS:1000484; NT=Orbitrap" (space before NT) vs. "AC=MS:1000484;NT=Orbitrap"
+Rule: Both forms appear in training data. Either form is acceptable.
+
+4.3 "NOT APPLICABLE" vs BLANK
+Rule: All fields that have no relevant value should be "Not Applicable" (not empty/blank).
+The null string "Not Applicable" is the standard placeholder.
+
+4.4 CASE INCONSISTENCIES
+- Organism: "Homo sapiens" vs "homo sapiens" -- both appear
+- Sex: "male" vs "Male" -- both appear
+- Disease: "normal" vs "Normal" vs "Control" -- all used for healthy controls
+- Label: "label free sample" vs "label free" vs "AC=MS:1002038;NT=label free sample"
+Rule: Prefer full ontology encoding when available.
+
+4.5 AGE WITHOUT "Y" SUFFIX
+- "30" instead of "30Y", "40" instead of "40Y" -- some SDRFs omit the Y
+- "76.0" with decimal -- floating point age
+Rule: Age should ideally have "Y" suffix. Float values observed for some datasets.
+
+4.6 FACTORVALUE vs CHARACTERISTICS DUPLICATION
+- Many columns appear in both Characteristics[Disease] and FactorValue[phenotype]
+  with the same or related values.
+- This is by design: the Characteristics captures sample properties; FactorValue
+  captures the experimental design dimension.
+- Always populate both when the experimental contrast is defined by that property.
+
+4.7 SAME RAW FILE FOR MULTIPLE TMT CHANNELS
+- In TMT data, the same raw filename appears in multiple rows (one per channel).
+- This is correct and expected. The FractionIdentifier distinguishes fractions.
+- BiologicalReplicate, Disease, Sex, Age, Label all vary across these rows.
+
+4.8 MISSING FRAGMENTATION METHOD
+- Some SDRFs have no FragmentationMethod column even though HCD was used.
+- Infer from instrument: Q Exactive = HCD; LTQ = CID or ETD.
+
+4.9 ORGANISM FOR CELL LINES
+- Cell lines derived from a specific species still have Characteristics[Organism]
+  set to that species (e.g., HEK293T -> Homo sapiens; Vero E6 -> Chlorocebus sabaeus).
+- OrganismPart = "Not Applicable" for cell lines (no tissue dissection).
+
+4.10 MULTI-ORGANISM EXPERIMENTS
+- Some studies mix organism proteomes (spike-in experiments).
+- PXD012986: Mouse C2C12 cells spiked with human/bovine/other proteins.
+  -> Organism = Mus musculus (the cell line organism)
+  -> SpikedCompound columns list the foreign proteins
+
+4.11 DUPLICATE DISEASE COLUMNS
+- Disease.1 column mirrors Disease column in many SDRFs.
+- This appears to be a structural artifact: when Disease changes between TMT channels,
+  Disease.1 provides a second reference value. In practice Disease.1 = Disease.
+
+4.12 HLA/IMMUNOPEPTIDOMICS SPECIAL CASE
+- No CleavageAgent (unspecific) + minimal modifications + FactorValue[HLA]
+- These are fundamentally different from shotgun proteomics SDRFs.
+- No Carbamidomethyl typically (often no alkylation in HLA studies).
+
+4.13 BACTERIAL/ARCHAEAL ORGANISMS
+- For non-model organisms (Haloferax, Anaerostipes), many Characteristics
+  that apply to human/mouse are "Not Applicable" (Disease, DevelopmentalStage, etc.).
+- Strain fills in where DevelopmentalStage/AncestryCategory are not relevant.
+
+4.14 MISSING MASS TOLERANCES
+- Some SDRFs have "Not Applicable" in both PrecursorMassTolerance and FragmentMassTolerance.
+- This happens when the study used DIA or when parameters were not extracted from the pub.
+- For DIA studies, mass tolerance concept may be encoded differently.
+
+4.15 PHOSPHO-SPECIFIC ISSUES
+- When phospho enrichment done, FractionIdentifier may still start at 1
+  even though the global proteome fractions have different identifiers.
+- Phospho and global runs may be in separate SDRF sections or same SDRF.
+- EnrichmentMethod must be filled when phospho enrichment used.
+
+================================================================================
+PART 5: ONTOLOGY REFERENCE TABLES
+================================================================================
+
+5.1 PSI-MS INSTRUMENT CODES
+----------------------------
+MS:1000447  LTQ (linear ion trap)
+MS:1000449  LTQ Orbitrap (original)
+MS:1001742  LTQ Orbitrap Velos
+MS:1001910  LTQ Orbitrap Elite
+MS:1001911  Q Exactive
+MS:1002634  Q Exactive Plus
+MS:1002523  Q Exactive HF
+MS:1002877  Q Exactive HF-X
+MS:1002415  Orbitrap Fusion
+MS:1002731  Orbitrap Fusion Lumos (variant 1)
+MS:1002732  Orbitrap Fusion Lumos (variant 2 -- most common)
+MS:1003028  Orbitrap Exploris 480
+MS:1000639  Orbitrap Fusion (variant AC seen in PXD007160)
+
+5.2 PSI-MS MASS ANALYZER CODES
+--------------------------------
+MS:1000484  Orbitrap
+MS:1000264  ion trap
+
+5.3 PSI-MS FRAGMENTATION METHOD CODES
+---------------------------------------
+MS:1000422  HCD (beam-type CID / higher-energy collisional dissociation)
+MS:1000133  CID (collision-induced dissociation, resonance)
+MS:1002481  Stepped HCD (variant)
+PRIDE:0000590  HCD (PRIDE alternative encoding)
+
+5.4 PSI-MS CLEAVAGE AGENT CODES
+---------------------------------
+MS:1001251  Trypsin
+MS:1001309  Lys-C
+MS:1001313  Trypsin/P
+MS:1001306  Chymotrypsin
+MS:1001307  Asp-N
+MS:1001917  Glu-C (V8)
+MS:1001956  unspecific cleavage
+CHMO:0002921  N-glycosidase F (PNGase F)
+
+5.5 UNIMOD MODIFICATION CODES
+-------------------------------
+UNIMOD:1    Acetyl (N-terminal acetylation, +42.011)
+UNIMOD:4    Carbamidomethyl (+57.021, Cys alkylated with IAA)
+UNIMOD:7    Deamidated (+0.984, N->D or Q->E)
+UNIMOD:21   Phospho (+79.966, phosphorylation on S, T, or Y)
+UNIMOD:24   Propionamide (+71.037, acrylamide adduct on Cys)
+UNIMOD:27   Glu->pyro-Glu (-18.011, N-terminal Glu cyclization)
+UNIMOD:28   Gln->pyro-Glu (-17.027, N-terminal Gln cyclization)
+UNIMOD:35   Oxidation (+15.995, Met oxidation; also Pro hydroxylation)
+UNIMOD:67   Acetyl variant (used for N-terminal acetylation alternative code)
+UNIMOD:121  GlyGly (+114.043, ubiquitin remnant on Lys)
+UNIMOD:385  Ammonia-loss (-17.027, on N-terminal Cys or Asn)
+UNIMOD:737  TMT6plex (+229.163, on Lys and protein N-termini)
+UNIMOD:765  Met-loss (-131.040)
+UNIMOD:766  Met-loss+Acetyl (-89.030)
+UNIMOD:989  Ammonium (-17.027 on D,E)
+MOP:0000561 cyclization (alternative code for Gln->pyro-Glu, UNIMOD:28 equivalent)
+
+5.6 PRIDE ONTOLOGY FRACTIONATION CODES
+----------------------------------------
+PRIDE:0000124  SDS-PAGE (gel electrophoresis separation)
+PRIDE:0000558  Strong anion-exchange chromatography (SAX)
+PRIDE:0000561  Strong cation-exchange chromatography (SCX)
+PRIDE:0000563  Reversed-phase chromatography (RP)
+PRIDE:0000564  High-pH reversed-phase chromatography (bRP/hpHRP)
+PRIDE:0000565  High-performance liquid chromatography (HPLC)
+
+5.7 UBERON ANATOMY CODES (WHEN USED)
+--------------------------------------
+UBERON:0001359  cerebrospinal fluid
+HP:0032322  healthy (Human Phenotype Ontology)
+
+5.8 PSI-MS QUANTIFICATION LABEL CODES
+---------------------------------------
+MS:1002038  label free sample
+MS:1002624  iTRAQ reagent 114
+MS:1002625  iTRAQ reagent 115
+MS:1002626  iTRAQ reagent 116
+MS:1002627  iTRAQ reagent 117
+
+================================================================================
+APPENDIX: SUMMARY OF PXD PATTERNS
+================================================================================
+
+The following table summarizes key annotation patterns observed per PXD.
+Format: PXD | Organism | Label | Instrument | Key notes
+
+PXD000070 | Plasmodium falciparum | label free | LTQ Orbitrap Velos | IMAC phospho, ETD+CID, 3 bio reps
+PXD000534 | Homo sapiens | label free | LTQ Orbitrap Elite | CCC liver, propionamide mod, 5ppm/0.4Da
+PXD000561 | Homo sapiens | label free | LTQ Orbitrap Velos | chr22 proteome, bRP fractionation, HCD
+PXD001012 | Homo sapiens | SILAC | (various) | SILAC design
+PXD001539 | Homo sapiens | TMT | (various) | TMT design
+PXD002395 | Homo sapiens | label free | Q Exactive | cancer study
+PXD003497 | Homo sapiens | label free | (various) | tissue study
+PXD003766 | various | label free | Q Exactive | (various)
+PXD004452 | Homo sapiens | label free | (Orbitrap) | (cancer)
+PXD004732 | Homo sapiens | label free | (Orbitrap) | (various)
+PXD005039 | Homo sapiens | label free | (Orbitrap) | (various)
+PXD005130 | Homo sapiens | label free | (Orbitrap) | (various)
+PXD005522 | Homo sapiens | label free | (Orbitrap) | (various)
+PXD005571 | Mus musculus | label free | (Orbitrap) | mouse study
+PXD005845 | Homo sapiens | label free | (Orbitrap) | (various)
+PXD005946 | Homo sapiens | label free | (Orbitrap) | (various)
+PXD006003 | Homo sapiens | label free | Q Exactive | kidney, HCD, 4.5ppm
+PXD006195 | Mus musculus | label free | Q Exactive Plus | FFPE tissue, Staining column
+PXD006233 | Homo sapiens | label free | Q Exactive | brain, bRP fractionation
+PXD006401 | Mus musculus | label free | Q Exactive Plus | FFPE, Staining, MaterialType=FFPE
+PXD006675 | Homo sapiens | label free | Q Exactive HF | heart, bRP fractionation
+PXD007073 | Homo sapiens | label free | LTQ Orbitrap Velos | Brain meningioma, Trypsin+LysC
+PXD007160 | Homo sapiens | TMT | Orbitrap Fusion | brain Alzheimer's, phospho, TMT10plex
+PXD007555 | Homo sapiens | label free | Q Exactive | CSF, HCD, 5ppm, anonymized
+PXD008012 | Homo sapiens | label free | LTQ Orbitrap Elite | breast cancer phospho, FactorValue[phenotype]
+PXD008440 | Homo sapiens | label free | Q Exactive | colorectal cancer, FactorValue[disease response]
+PXD008722 | Homo sapiens | label free | Q Exactive HF | heart left atrium, 5 mods
+PXD008840 | Homo sapiens | label free | LTQ Orbitrap | stomach cancer, FactorValue[phenotype]
+PXD008934 | Homo sapiens | label free | Q Exactive | heart ventricle, ischemic cardiomyopathy
+PXD009157 | Plasmodium falciparum | TMT | Orbitrap Fusion Lumos | rapamycin treatment, phospho
+PXD009602 | Homo sapiens | label free | LTQ Orbitrap XL | HLA class I, unspecific cleavage, FactorValue[HLA]
+PXD009630 | Homo sapiens | label free | Q Exactive/Plus | melanoma, HCD, 30% NCE
+PXD009815 | Saccharomyces cerevisiae | label free | Q Exactive | UPS1 spike-in, trypsin/P
+PXD010154 | Homo sapiens | label free | Q Exactive Plus | brain, HCD, 10ppm/0.05Da
+PXD010357 | Homo sapiens | label free | Q Exactive Plus | lung cancer, DIA files
+PXD010429 | Homo sapiens | TMT | Q Exactive Plus | lung cancer TMT, FactorValue[subtype]
+PXD010603 | Homo sapiens | label free | Orbitrap Fusion Lumos | Alzheimer's amygdala, bRP, FactorValue[phenotype]
+PXD011050 | Haloferax volcanii | label free | Q Exactive Plus | archaea, DTT+IAA, prokaryotic cell, HCD 27%
+PXD011153 | Mus musculus | label free | Q Exactive | spleen, CID, FactorValue[phenotype]
+PXD011175 | Homo sapiens | label free | Q Exactive / HF-X | melanoma metastasis phospho, IMAC
+PXD011799 | Homo sapiens | TMT | Orbitrap Fusion Lumos | melanoma B cells, TMT 10plex
+PXD011967 | Homo sapiens | TMT | Q Exactive HF | muscle TMT, Lys-C+Trypsin, Carbamidomethyl K
+PXD012131 | Homo sapiens | label free | Orbitrap Fusion Lumos | brain Amygdala, 20ppm/0.5Da
+PXD012143 | Plasmodium falciparum | TMT | Orbitrap Fusion Lumos | kinase inhibitor treatment, phospho
+PXD012203 | Homo sapiens | iTRAQ | Q Exactive | brain Alzheimer's, iTRAQ4plex
+PXD012255 | Homo sapiens | label free | Q Exactive HF | HCT116 phospho, UNIMOD:21
+PXD012307 | Mus musculus | label free | Q Exactive | lung ECM, Lys-C+Trypsin, Pro oxidation
+PXD012755 | Homo sapiens | label free | LTQ Orbitrap Elite | cerebellum, 25ppm/0.8Da
+PXD012986 | Mus musculus | label free | Q Exactive HF | C2C12 with spike-in, many mods
+PXD013234 | Homo sapiens | label free | Q Exactive HF-X | blood serum, Trypsin+LysC+Chymotrypsin
+PXD013523 | Homo sapiens | label free | Q Exactive HF | kidney tumor, 4.5ppm, tumor info
+PXD013737 | Homo sapiens | label free | Q Exactive HF | liver hepatic stem cells, 6ppm
+PXD013753 | Homo sapiens | TMT | Q Exactive HF | brain TMT, ApoE genotype
+PXD013765 | Homo sapiens | label free | Q Exactive | melanoma brain mets, FactorValue[individual]
+PXD013923 | Homo sapiens | SILAC | Q Exactive | melanoma SILAC heavy/medium/light, phospho
+PXD014145 | Homo sapiens | TMT | Q Exactive Plus | cells TMT, Trypsin/P
+PXD014528 | Mus musculus | label free | orbitrap | ESC cells, no mods listed
+PXD014557 | Homo sapiens | TMT | Q Exactive | brain hippocampus, TMT6plex, Alzheimer's
+PXD015744 | Homo sapiens | label free | Q Exactive | PDAC pancreas, 4.5ppm/20ppm
+PXD015957 | Homo sapiens | label free | Q Exactive Plus | melanoma cell line, IFNy treatment
+PXD016002 | Homo sapiens | TMT | Q Exactive Plus | CSF melanoma, bRP fractionation, depletion
+PXD016837 | Homo sapiens | label free | LTQ Orbitrap Elite | melanocyte, no mods
+PXD017035 | Anaerostipes caccae | label free | Q Exactive HF | gut bacteria, unspecific cleavage
+PXD017201 | Homo sapiens | TMT | Q Exactive | blood plasma melanoma, TMT+MAPK treatment
+PXD018117 | Homo sapiens | label free | Q Exactive Plus | HEK293T SARS-CoV-2 AP-MS, Bait column
+PXD018357 | Homo sapiens | TMT | Orbitrap Fusion Lumos | Caco-2 SARS-CoV-2, Met-loss mods
+PXD018594 | Chlorocebus sabaeus | label free | Q Exactive HF | Vero E6 SARS-CoV-2, time course
+PXD019113 | Chlorocebus sabaeus | label free | Orbitrap Exploris 480 | Vero E6 SARS-CoV-2, no enrichment
+PXD020187 | Homo sapiens | label free | LTQ | umbilical cord, 10ppm/0.05Da
+PXD021874 | Haloferax volcanii | label free | Q Exactive HF | archaea fractions, stepped HCD
+
+================================================================================
+END OF DOCUMENT
+================================================================================

@@ -1,0 +1,1109 @@
+================================================================================
+PIPELINE AUDIT REPORT — ALL 103 TRAINING PXDs
+Generated: 2026-03-30
+================================================================================
+
+LEGEND
+  PASS  = Pipeline logic handles this correctly based on code analysis
+  RISK  = Pipeline may produce wrong output; depends on LLM confidence or
+          partial normalization rules
+  FAIL  = Pipeline will definitely produce wrong output for this column
+
+================================================================================
+SECTION 1: PER-PXD ANALYSIS
+================================================================================
+
+--- PXD000070 (Plasmodium falciparum, label-free, LTQ Orbitrap Velos) ---
+  Organism         : PASS — "plasmodium falciparum" matches _fuzzy_organism
+  OrganismPart     : PASS — "Not Applicable"
+  CellType         : PASS — "schizonts" carried via LLM hint
+  Label            : PASS — label-free default fallback
+  Instrument       : PASS — AC=MS:1001742 recognized
+  FragmentationMethod: RISK — rows alternate ETD/CID; multi-value family handles
+                      multiple values but source_hints must capture both
+  CleavageAgent    : PASS — Trypsin
+  Modification     : RISK — 7 slots needed (.0–.6); SUBMISSION_COLUMNS only
+                      defines through .6, so slot .6 is included but barely
+  Modification mods: RISK — "Ammonia-loss" (UNIMOD:385), "Glu->pyro-Glu"
+                      (UNIMOD:27), "Phospho on A" (non-standard TA=A) may not
+                      normalize correctly; _norm_mod relies on UNIMOD name+AC
+  FractionIdentifier: PASS — varies by row, extracted from filename or LLM
+  Age              : PASS — Not Applicable
+  Disease          : PASS — Not Applicable
+  CollisionEnergy  : PASS — not specified (CID/ETD runs have no NCE)
+  Tolerances       : RISK — only from source_hints; pub text must mention them
+
+--- PXD000534 (Homo sapiens liver, CCC tumor vs normal) ---
+  Organism         : PASS
+  OrganismPart     : PASS — "liver"
+  Disease          : RISK — "CCC tumor" vs "normal" varies by row; disease
+                     hint detection and per-row assignment from row_map required
+  Label            : PASS — label-free
+  Instrument       : PASS — LTQ Orbitrap Elite AC=MS:1001910
+  FragmentationMethod: PASS — CID
+  CleavageAgent    : PASS — Trypsin
+  Modification     : RISK — "propionamide" (UNIMOD:24) as variable mod on C;
+                     _norm_mod has no special rule for propionamide name;
+                     if GT has UNIMOD:24 in text it may parse by AC but
+                     normalization output format uncertain
+  AncestryCategory : PASS — "Not Applicable"
+  CollisionEnergy  : PASS — not specified
+
+--- PXD000561 (Human Proteome Atlas multi-organ, bRP fractionated) ---
+  Organism         : PASS
+  OrganismPart     : PASS — varies by organ, LLM/row_map required
+  OrganismPart.1   : RISK — sub-region column; handled as extra_slot_values
+  DevelopmentalStage: PASS — "Adult" matches hint pattern
+  MaterialType     : PASS — "organism part" maps correctly
+  Instrument       : PASS — LTQ Orbitrap Velos
+  FragmentationMethod: PASS — HCD
+  Modification     : RISK — "cyclization" UNIMOD:28 (Gln->pyro-Glu) covered;
+                     note Modification only has 1 slot in this SDRF
+  FractionationMethod: PASS — bRP (PRIDE:0000563 or similar)
+  FractionIdentifier: PASS — numeric, from filename
+
+--- PXD000651 (Homo sapiens CSF, SDS-PAGE, LTQ Orbitrap Velos) ---
+  Organism         : PASS
+  OrganismPart     : PASS — "cerebrospinal fluid"
+  Disease          : PASS — "uninfected"
+  Label            : PASS — label-free
+  Instrument       : PASS
+  FragmentationMethod: PASS — CID
+  FractionationMethod: PASS — SDS-PAGE (PRIDE:0000124 in hint)
+  CollisionEnergy  : PASS — "35 NCE"
+  Tolerances       : PASS — "10 ppm" / "0.7 Da" in hint
+  Separation       : PASS — Reversed-phase
+
+--- PXD000652 (Same structure as PXD000651) ---
+  All columns      : PASS — same as PXD000651
+  DevelopmentalStage: PASS — "Not Applicable"
+
+--- PXD000999 (HeLa cells, Q Exactive, adenocarcinoma) ---
+  Organism         : PASS
+  CellLine         : PASS — "HeLa" in _FILENAME_ALIAS_MAP
+  Disease          : PASS — "adenocarcinoma"
+  AncestryCategory : PASS — "Black"
+  Age              : PASS — "31Y"
+  FactorValue[isolation width]: FAIL — no hint support; goes to extra_slot_values
+                     path; column name not in _HANDLED_BASE_COLUMNS; output
+                     may be missing or empty
+  CollisionEnergy  : PASS — "25 NCE"
+  Tolerances       : PASS — "6 ppm" / "20 ppm"
+
+--- PXD001061 (HeLa cells, dual enzyme, GlyGly/Pyro-QQTGG mods) ---
+  CleavageAgent    : PASS — Trypsin + Lys-C (.1) handled by _MULTI_VALUE_FAMILIES
+  Modification (QQTGG/Pyro-QQTGG): FAIL — UNIMOD:471 "GlyGly" and
+                     "Pyro-QQTGG" are highly non-standard; no rule in _norm_mod
+                     for these; will likely produce garbled or missing output
+  Modification (Carbamyl): RISK — UNIMOD:5 not in common _MOD_RULES; may pass
+                     through as-is if AC recognized
+  Treatment        : RISK — varies by row (control condition / QQTGG condition);
+                     per-row Treatment assignment depends on LLM row_map
+  Treatment.1      : RISK — mirrors Treatment; extra_slot_values path
+
+--- PXD001281 (Homo sapiens epithelial, LTQ Orbitrap Velos, fractionated) ---
+  Label            : RISK — "Label free" (non-canonical capitalization);
+                     _norm_label should catch this via case-insensitive match
+  Modification     : PASS — only column present, all NA in data; handled
+  FractionIdentifier: PASS — present, varies
+
+--- PXD001468 (HEK293T cells, Q Exactive, 11 Modification slots) ---
+  CellLine         : PASS — "HEK-293 cell" normalization; _FILENAME_ALIAS_MAP
+                     maps "293T" token → HEK293T
+  DevelopmentalStage: PASS — "embryo stage"
+  Modification     : FAIL — 11 slots (Modification through .10); SUBMISSION_COLUMNS
+                     only defines through .6; slots .7–.10 will be truncated/
+                     not written to submission
+  Carbamyl mod     : RISK — UNIMOD:5; partial normalization
+  CollisionEnergy  : PASS — "25% NCE"
+  Tolerances       : PASS — "5 ppm" / "0.01 Da"
+
+--- PXD001558 (SILAC heavy breast cancer, TIO2+phospho enrichment) ---
+  Label            : RISK — "SILAC heavy" (non-standard; canonical would include
+                     heavy R/K channel notation); _norm_label may not
+                     produce correct PRIDE accession
+  EnrichmentMethod : PASS — "TIO2" + "enrichment of phosphorylated peptides"
+                     as EnrichmentMethod.1 via _MULTI_VALUE_FAMILIES
+  CleavageAgent    : PASS — Trypsin + Lys-C dual enzyme
+  CellPart         : RISK — varies by row (cytoplasm/membrane);
+                     extra_slot_values path; hint detection limited
+  Modification     : PASS — all NA
+
+--- PXD001725 (Homo sapiens lymph node, metastatic melanoma) ---
+  Disease          : PASS — "Metastatic melanoma"
+  Modification     : PASS — "Not Applicable" (no mods listed)
+  Tolerances       : RISK — "1 Da" / "1 Da" unusual values; _norm_tolerance
+                     should parse, but low confidence from pub text match
+  Sex              : PASS — "male"
+
+--- PXD001819 (Saccharomyces cerevisiae, UPS1 spike-in) ---
+  Organism         : PASS — "saccharomyces cerevisiae"
+  SpikedCompound   : PASS — UPS1 pattern matched by _norm_spiked_compound
+  SpikedCompound.1 : PASS — duplicate slot, same UPS1
+  CleavageAgent    : RISK — "trypsin/P" (AC=UNIMOD:1001313 non-standard
+                     pseudo-UNIMOD for enzyme; should be MS:1001313); pipeline
+                     should have MS accession rule
+  Modification (Acetyl K): RISK — UNIMOD:67 used (non-canonical; canonical
+                     Acetyl is UNIMOD:1); pipeline normalizes to UNIMOD:1 by
+                     name match but TA=K variant differs from PP=Protein N-term
+  BiologicalReplicate: PASS — all 1, consistent
+
+--- PXD002029 (Homo sapiens colon, PSI-MOD formylated residue) ---
+  Modification (PSI-MOD:00493): FAIL — _norm_mod handles UNIMOD accessions
+                     and named patterns; "PSI-MOD:00493" ontology is not
+                     handled; will produce wrong or empty output
+  FactorValue[individual]: FAIL — not in _HANDLED_BASE_COLUMNS; no hint
+                     support; goes to extra_slot_values with no normalization
+
+--- PXD002049 (Homo sapiens colon+rectum, Acetyl N-term FIXED) ---
+  Organism         : PASS
+  OrganismPart     : PASS — "colorectal" / "rectum"
+  Modification (Acetyl Fixed): RISK — Acetyl as FIXED mod on N-term is unusual;
+                     _norm_mod should preserve MT=Fixed, but downstream
+                     scoring may penalize this as non-canonical
+  FragmentationMethod: PASS — CID
+  CollisionEnergy  : PASS — "35% NCE"
+
+--- PXD002080 (Homo sapiens sigmoid colon) ---
+  MaterialType     : FAIL — "Sigmoid Colon" (organ name used as material type);
+                     _norm_material_type_value does not recognize organ names;
+                     will not map to any valid controlled vocabulary term;
+                     output will be raw string or default
+  Sex              : PASS — "Female"
+
+--- PXD002081 (Homo sapiens ascending colon) ---
+  MaterialType     : FAIL — "Ascending Colon" — same issue as PXD002080
+
+--- PXD002082 (Homo sapiens hepatic flexure) ---
+  MaterialType     : FAIL — "Hepatic Flexure"
+  FragmentationMethod.1: FAIL — "Comment[FragmentationMethod].1" numbered
+                     column; _MULTI_VALUE_FAMILIES includes FragmentationMethod
+                     but stage8 write logic for numbered Comment slots may not
+                     handle .1 variant correctly for this column specifically
+                     (it does handle Instrument.1); needs verification
+
+--- PXD002084 (Homo sapiens sigmoid colon, 1 Modification slot) ---
+  MaterialType     : FAIL — "Sigmoid Colon"
+  Modification     : PASS — only Oxidation, 1 slot
+
+--- PXD002086 (Homo sapiens transverse colon) ---
+  MaterialType     : FAIL — "Transverse Colon"
+
+--- PXD002087 (Homo sapiens rectum adenocarcinoma) ---
+  MaterialType     : FAIL — "Rectum" used as material type
+
+--- PXD002088 (Homo sapiens rectum, Age=80 no Y suffix) ---
+  MaterialType     : FAIL — similar organ-name material type issue
+  Age              : FAIL — "80" (no Y suffix); _collect_age_values expects
+                     "80Y", "years old", or "aged X" patterns; bare integer
+                     "80" will not be matched; age will be "Not Applicable"
+  Modification     : PASS — not filled
+  Tolerances       : PASS — not filled (both NA)
+
+--- PXD002222 (Oryza sativa, phospho, UNIMOD accession drift) ---
+  Organism         : PASS — "oryza sativa"
+  Disease          : FAIL — "Xanthomonas oryzae pv. oryzae" (pathogen name
+                     as disease for plant study); no disease hint pattern
+                     matches this; will likely produce "Not Applicable" or
+                     wrong disease
+  Modification UNIMOD drift: RISK — rows have UNIMOD:35→36→37 for Oxidation;
+                     pipeline normalizes all to UNIMOD:35 by name, correct
+  Tolerances       : RISK — "50 mmu" fragment tolerance; _norm_tolerance
+                     must parse "mmu" unit
+
+--- PXD002266 (Plasmodium falciparum, TMT6plex) ---
+  Organism         : PASS — "plasmodium falciparum"
+  CellType         : PASS — "schizonts"
+  Label            : PASS — TMT126/127 channels recognized
+  Modification     : PASS — 4 slots; TMT6plex mod as .3
+  Treatment        : PASS — "vehicle" / "Compound 2" varies by row; LLM/row_map
+  Tolerances       : PASS — "10 ppm" / "0.02 Da"
+  FragmentationMethod: PASS — HCD
+
+--- PXD002395 (Homo sapiens A549, SAX fractionated) ---
+  Organism         : PASS
+  CellLine         : PASS — "A549"
+  Disease          : PASS — "Lung adenocarcinoma"
+  FractionationMethod: PASS — SAX (PRIDE:0000558)
+  Separation       : PASS — SAX
+  CleavageAgent    : PASS — Trypsin/P (MS:1001313)
+  Modification     : PASS — 3 slots; Acetyl N-term, Oxidation, Carbamidomethyl
+  CollisionEnergy  : PASS — "Not Applicable"
+
+--- PXD002870 (Mus musculus cardiac, metabolic label, phospho) ---
+  Organism         : PASS — "mus musculus"
+  Strain           : PASS — "A/J" carried via LLM/extra_slot
+  OrganismPart     : PASS — "Heart"
+  CellPart         : PASS — "Cytosol" / "Membrane" varies; extra_slot_values
+  Label            : RISK — "metabolic label" (AC=PRIDE:0000597); _norm_label
+                     may not recognize this as a specific channel type;
+                     fallback may map to label-free incorrectly
+  DevelopmentalStage: PASS — "9W-12W"
+  EnrichmentMethod : PASS — "enrichment of phosphorylated Protein"
+  Tolerances       : RISK — "600 ppm" precursor (extremely high; may seem
+                     invalid to normalization rules)
+  SamplingTime     : PASS — varies (0, 1, 2... days); extra_slot_values
+  SamplingTime.1   : RISK — duplicate SamplingTime column; extra_slot_values
+
+--- PXD003028 (Homo sapiens Saliva, Q Exactive HF) ---
+  Organism         : PASS
+  OrganismPart     : PASS — "Saliva"
+  OrganismPart.1   : PASS — duplicate "Saliva"; extra_slot_values
+  CellType         : PASS — "organism part"
+  MaterialType     : PASS — "organism part"
+  Modification     : RISK — "NT=Acetyl;AC=UNIMOD:1;PP=PP=Any N-term" has
+                     double "PP=" typo; _norm_mod may not parse PP field
+                     correctly with this malformation
+  Tolerances       : PASS — "4.5 ppm" / "0.5 Da"
+
+--- PXD003209 (HeLa cells, LTQ Orbitrap Velos, Dehydrated mod) ---
+  Organism         : PASS
+  CellLine         : PASS — "HeLa cells" → HeLa
+  Disease          : PASS — "adenocarcinoma"
+  Modification     : RISK — "Dehydrated" (UNIMOD:23); not in standard
+                     _MOD_RULES list; if AC recognized may pass through
+  CollisionEnergy  : PASS — "Not Applicable"
+  Tolerances       : PASS — all "Not Applicable"
+
+--- PXD003531 (Homo sapiens ascites, ovarian cancer, dual enzyme) ---
+  Organism         : PASS
+  OrganismPart     : PASS — "ascites"
+  Disease          : PASS — "high grade serous ovarian cancer"
+  CleavageAgent    : PASS — Lys-C + Trypsin (.1)
+  Modification     : RISK — "not aplicable" (typo) in .2 slot; _norm_mod
+                     must handle misspelled NA as NA
+  CollisionEnergy  : PASS — "25% CE"
+
+--- PXD003668 (Homo sapiens DOV13 cell line) ---
+  CellLine         : PASS — "DOV13" carried by LLM
+  Disease          : PASS — no disease filled (all NA)
+  CleavageAgent    : PASS — Trypsin + Lys-C
+  Modification     : RISK — "PP=PP=Any N-term" double PP= typo in Acetyl slot
+
+--- PXD003977 (Homo sapiens MCF-7, leukocyte elastase + Trypsin) ---
+  CellLine         : PASS — "MCF-7"
+  Disease          : PASS — "breast adenocarcinoma"
+  CleavageAgent    : PASS — leukocyte elastase (AC=MS:1001915) + Trypsin (.1)
+  Modification     : PASS — 4 slots; Propionamide x2 (UNIMOD:24); Deamidated;
+                     Oxidation
+  Propionamide mod : RISK — UNIMOD:24 name "Propionamide"; if _norm_mod lacks
+                     explicit propionamide rule, will normalize by AC only
+
+--- PXD004143 (Homo sapiens DLPFC brain, Q Exactive, UNIMOD drift) ---
+  Organism         : PASS — "homo sapiens"
+  OrganismPart     : PASS — "dorsolateral prefrontal cortex"
+  Disease          : PASS — "normal"
+  DevelopmentalStage: PASS — "adult"
+  Modification UNIMOD drift: RISK — same drift issue as PXD002222
+  Tolerances       : RISK — "0.5Da" (no space before unit); parser must handle
+
+--- PXD004242 (Homo sapiens blood plasma, obesity, SamplingTime as weeks) ---
+  Disease          : PASS — "obesity"
+  SamplingTime     : PASS — "-8W", "0W", etc.; extra_slot_values (carried
+                     through if LLM predicts)
+  SamplingTime.1   : RISK — duplicate column; same issue as PXD002870
+  CleavageAgent    : PASS — Trypsin + Lys-C
+  FractionationMethod: PASS — "no fractionation"
+  Tolerances       : PASS — "7 ppm" / "20 ppm"
+
+--- PXD004613 (HeLa cells, dual instrument rows, Methyl mod) ---
+  Instrument       : RISK — rows have both Q Exactive AND LTQ Orbitrap in
+                     Comment[Instrument].1; _MULTI_VALUE_FAMILIES includes
+                     Instrument; pipeline may output both or first only
+  Modification (Methyl): RISK — "NT=Methyl;TA=K,R;AC=UNIMOD:34"; if
+                     _norm_mod has no methyl rule, passes by AC
+  Treatment        : RISK — "GST:C-terminus domain of Repo-Man" varies; LLM
+                     must assign per-row
+
+--- PXD004682 (Homo sapiens lung tissue, Q Exactive Plus) ---
+  Organism         : PASS
+  OrganismPart     : PASS — "lung tumor-adjacent tissues"
+  Disease          : PASS — "control"
+  AncestryCategory : PASS — "white" → normalized to White/Caucasian
+  Modification     : PASS — 2 slots, standard mods
+  Tolerances       : PASS — "10 ppm" / "0.05 Da"
+  FragmentationMethod: PASS — "Not Applicable" (DDA with no explicit value)
+
+--- PXD004683 (Homo sapiens lung, TMT, Q Exactive Plus) ---
+  Organism         : PASS
+  Disease          : PASS — "squamous cell carcinoma"
+  Label            : PASS — TMT126/127 channels
+  Modification     : PASS — 2 standard slots
+  FragmentationMethod: PASS — "Not Applicable"
+
+--- PXD004684 (Homo sapiens lung tissue, label-free) ---
+  Same structure as PXD004682; PASS for all common fields
+
+--- PXD004705 (Oryza sativa leaf, phospho enrichment, Phospho split) ---
+  Organism         : PASS
+  Modification     : PASS — 6 slots; Phospho split across S, T, Y separately
+                     (.3, .4, .5); these are valid UNIMOD:21 variants
+  Tolerances       : PASS — "20 ppm" / "50 mmu" (same mmu issue as PXD002222)
+
+--- PXD004732 (Homo sapiens synthetic peptides, Orbitrap Fusion Lumos) ---
+  MaterialType     : PASS — "synthetic"
+  SyntheticPeptide : PASS — "synthetic"
+  Label            : PASS — label-free
+  FragmentationMethod: PASS — CID + HCD both listed (.0 and .1); multi-value
+  MS2MassAnalyzer  : PASS — IonTrap + Orbitrap both listed (.0 and .1)
+  CollisionEnergy  : PASS — 3 CE values (20, 23, 28 NCE) as .0, .1, .2
+  FractionationMethod: PASS — "no fractionation"
+
+--- PXD004939 (Oryza sativa, phospho, same as PXD004705) ---
+  All fields       : Same as PXD004705 — PASS with same UNIMOD drift RISK
+
+--- PXD004987 (Homo sapiens brain, NT=Brain;AC=BTO accession format) ---
+  OrganismPart     : RISK — "NT=Brain;AC=BTO:0000142" uses BTO ontology format
+                     in the cell; _norm_organ_part may not parse BTO format;
+                     should extract "Brain" from NT field
+  Disease          : PASS — "normal"
+  Modification     : PASS — not filled (only base column present, all NA)
+  MissedCleavages  : PASS — "1"
+  Tolerances       : PASS — "5 ppm" / "0.4 Da"
+
+--- PXD005207 (Plasmodium falciparum + Homo sapiens RBC dual organism, iTRAQ) ---
+  Organism         : RISK — two organisms per study; Characteristics[Organism]
+                     and Characteristics[Organism].1; _fuzzy_organism handles
+                     single organism; .1 slot goes to extra_slot_values
+  Label            : PASS — ITRAQ114 / iTRAQ channels
+  Modification     : PASS — 7 slots (Modification through .6); fits
+  Mods (Glu->pyro-Glu UNIMOD:27): PASS — recognized
+  Mods (Ammonia-loss UNIMOD:385): PASS — recognized
+  CellType.1       : RISK — "RBC" as second CellType; extra_slot_values
+
+--- PXD005354 (Homo sapiens colorectal cancer, HCD) ---
+  Organism         : PASS
+  OrganismPart     : PASS — "colorectal"
+  Disease          : PASS — "colorectal cancer"
+  MaterialType     : PASS — "organism part"
+  Tolerances       : RISK — "20 ppm" precursor but "4.5 ppm" fragment; swapped
+                     from usual order; _norm_tolerance reads by column name, OK
+
+--- PXD005355 (Homo sapiens colorectal, LTQ Orbitrap Elite) ---
+  Same structure as PXD005354 — mostly PASS
+  Tolerances       : RISK — "120 ppm" precursor (very high; may be artifact);
+                     pipeline accepts any numeric value
+
+--- PXD005445 (Homo sapiens brain, High-pH RP fractionated) ---
+  Organism         : PASS
+  Disease          : PASS — "uninfected"
+  FractionationMethod: PASS — High-pH reversed-phase (PRIDE:0000564)
+  Separation       : PASS — Reversed-phase
+  Tolerances       : PASS — no tolerances listed (NA)
+  CollisionEnergy  : PASS — "28 NCE"
+
+--- PXD005463 (Saccharomyces cerevisiae, SILAC) ---
+  Organism         : PASS
+  CellLine         : PASS — "YPH499"
+  Label            : PASS — SILAC heavy/light (PRIDE:0000611/615/617)
+  Modification (Oxidation UNIMOD:1914): FAIL — UNIMOD:1914 is not standard
+                     Oxidation (UNIMOD:35); pipeline normalizes Oxidation by
+                     name to UNIMOD:35; but if UNIMOD:1914 cannot be resolved
+                     by name, will produce wrong accession
+  Modification (SILAC labels): PASS — UNIMOD:259/267 recognized
+  Label.1          : RISK — Characteristics[Label].1; second SILAC channel
+                     in same row; extra_slot_values handling
+
+--- PXD005539 (Homo sapiens skin melanoma, A375 cell line, CID) ---
+  Organism         : PASS
+  CellLine         : PASS — "A375"
+  Disease          : PASS — "malignant melanoma"
+  DevelopmentalStage: PASS — "adult"
+  Modification     : PASS — 2 slots, standard mods (Carbamidomethyl as variable,
+                     which is unusual but valid)
+  Tolerances       : PASS — "10 ppm" / "0.60 Da"
+
+--- PXD005554 (Homo sapiens omentum, N-glycosidase F third enzyme) ---
+  Organism         : PASS
+  Disease          : PASS — "normal" / "metastatic ovarian high grade serous
+                     adenocarcinoma" varies per row
+  CleavageAgent    : PASS — Trypsin + Lys-C + N-glycosidase F (.2)
+  Modification (Hydroxylation UNIMOD via MOP ontology): FAIL —
+                     "AC=MOP:0000673" uses MOP ontology for Hydroxylation;
+                     _norm_mod only handles UNIMOD and PSI-MOD accessions;
+                     MOP accession will not normalize correctly
+  Modification (Unimod lowercase): RISK — "AC=Unimod:4" lowercase prefix;
+                     parser should be case-insensitive but needs verification
+  EnrichmentMethod : RISK — "NT= Extraction purification;AC=NCIT:C113061"
+                     uses NCIT ontology; not standard enrichment; hint may
+                     not recognize
+  FactorValue[chemical entity]: FAIL — not in _HANDLED_BASE_COLUMNS; no hint
+  Label            : RISK — "label free sample" (lowercase, no AC); _norm_label
+                     fallback should handle
+
+--- PXD005780 (feces metagenome, Age=39Y, LTQ Orbitrap) ---
+  Organism         : RISK — "feces metagenome" is not a standard organism name;
+                     _fuzzy_organism may not match; will pass through as-is
+  OrganismPart     : PASS — "Not Applicable"
+  Age              : PASS — "39Y"
+  BMI              : PASS — "26.5" extra_slot_values
+  Sex.1            : RISK — duplicate Sex column; extra_slot_values
+  Raw Data File.1  : FAIL — second Raw Data File column with URL; pipeline
+                     reads only first column by name; .1 is extra column
+  Tolerances       : PASS — "10 ppm" / "0.2 Da"
+
+--- PXD006003 (Homo sapiens melanoma, a-PD1 compound) ---
+  Organism         : PASS
+  Compound         : PASS — "a-PD1" as compound; extra_slot_values
+  Disease          : PASS — "melanoma"
+  Modification (Oxidation UNIMOD:215/216): FAIL — rows use UNIMOD:215 and
+                     UNIMOD:216 (non-standard Oxidation accessions); pipeline
+                     normalizes "Oxidation" by name to UNIMOD:35; the AC
+                     fields in these rows are wrong in the SDRF data itself
+                     (accession drift); pipeline will normalize correctly
+                     by name match — actually PASS if name-based
+  Instrument       : RISK — "Q Exactive Plus" without AC; _norm_instrument
+                     must recognize name without AC
+
+--- PXD006195 (Escherichia coli, SILAC, FactorValue[overproduction]) ---
+  Organism         : PASS
+  OrganismPart     : RISK — "AC=PATO:0001728;NT=multi-cellular organismal
+                     disposition" — PATO ontology format; _norm_organ_part
+                     may not parse; should extract NT field value
+  Disease          : PASS — "Not Applicable"
+  Label            : PASS — SILAC heavy/light
+  Modification (MM=15 extra field): RISK — extra "MM=15" field in mod string;
+                     _norm_mod may not handle MM (monoisotopic mass) field
+  FactorValue[overproduction]: FAIL — not in _HANDLED_BASE_COLUMNS
+  FactorValue[overproduction].1: FAIL — same
+  FactorValue[induced by]: FAIL — not handled
+  Temperature      : PASS — "30" (extra_slot_values)
+  GrowthRate       : PASS — "slow" (extra_slot_values)
+  FragmentMassTolerance.1: RISK — duplicate tolerance column; only first used
+
+--- PXD006233 (Homo sapiens brain BA21 region, Age=69 no Y suffix) ---
+  Age              : FAIL — "69" (no Y suffix); same issue as PXD002088
+  OrganismPart     : PASS — "middle temporal lobe, BA21 region" (with comma,
+                     complex value; LLM should extract)
+  Disease          : PASS — "Normal"
+  Modification     : PASS — only Carbamidomethyl (1 slot)
+  Tolerances       : PASS — "0.05 Da" / "10 ppm"
+
+--- PXD006401 (Mus musculus kidney, FFPE, FactorValue[protocol]) ---
+  Organism         : PASS
+  MaterialType     : RISK — "Formalin-fixed paraffin-embedded tissue";
+                     _norm_material_type_value maps "ffpe" → "Biopsy" but
+                     the exact string "Formalin-fixed paraffin-embedded tissue"
+                     may or may not match the ffpe pattern depending on regex
+  Age              : FAIL — "6 month" (no Y suffix and not a year);
+                     _collect_age_values will not match; age will be NA
+  FactorValue[protocol]: FAIL — not in _HANDLED_BASE_COLUMNS
+  Staining         : PASS — "unstained" carried via extra_slot_values
+
+--- PXD006675 (Homo sapiens heart, Q Exactive HF) ---
+  Organism         : PASS
+  OrganismPart     : PASS — "heart"
+  Disease          : PASS — "trauma victims"
+  Label            : PASS — label-free
+  Modification     : PASS — 3 slots, standard mods
+  Tolerances       : PASS — "4.5 ppm" / "20 ppm"
+
+--- PXD007073 (Homo sapiens brain meningioma, cyclization MOP mod) ---
+  Disease          : PASS — "Brain meningioma"
+  Modification (cyclization MOP:0000561): FAIL — MOP ontology accession;
+                     same issue as PXD005554 Hydroxylation; not normalized
+  Modification UNIMOD drift: RISK — row 2 has UNIMOD:36 for Oxidation
+  CleavageAgent    : PASS — Trypsin + Lys-C
+  Tolerances       : PASS — "4.5 ppm" / "0.5 da" (lowercase "da" unit)
+
+--- PXD007160 (Homo sapiens brain, Alzheimer's, TMT, Orbitrap Fusion) ---
+  Organism         : PASS — "homo sapiens"
+  Disease          : PASS — "Alzheimer's disease" varies per TMT channel
+  Label            : PASS — TMT127C/127N channels
+  Sex.1, Disease.1 : RISK — duplicate indexed columns; extra_slot_values
+  Modification UNIMOD drift: RISK — row 2 has UNIMOD:36 for Oxidation
+  Tolerances       : PASS — "0.6 Da" / "20 ppm"
+
+--- PXD007555 (Homo sapiens CSF, Age=anonymized, MM= extra mod field) ---
+  Age              : FAIL — "anonymized"; not a valid age; will produce NA
+  AncestryCategory : FAIL — "anonymized"; same issue
+  Modification (MM= extra fields): RISK — "MM=57.021464; CF=H(3)C(2)NO"
+                     additional fields in mod string; _norm_mod may fail to
+                     parse or may ignore these fields
+  Disease          : PASS — "NT = healthy; AC = HP:0032322" (Health Phenotype
+                     ontology); _norm_disease should extract NT field
+
+--- PXD008012 (see earlier read — breast cancer phospho, dual enzyme) ---
+  All fields       : Mostly PASS based on earlier reading
+  EnrichmentMethod.1: PASS — mirrors EnrichmentMethod via _MULTI_VALUE_FAMILIES
+
+--- PXD008440 (Homo sapiens colon, FactorValue[disease response]) ---
+  Disease          : PASS — "locally advanced non-metastatic colorectal cancer"
+  Age              : RISK — "47Y-75Y" (range); _collect_age_values expects
+                     single age value; range may not be matched correctly
+  FactorValue[disease response]: FAIL — not in _HANDLED_BASE_COLUMNS
+  Tolerances       : PASS — "7 ppm" / "20 ppm"
+
+--- PXD008722 (Homo sapiens heart, multiple OrganismPart slots) ---
+  OrganismPart     : PASS — "heart"
+  OrganismPart.1   : PASS — "left cardiac atrium" extra_slot_values
+  OrganismPart.2   : PASS — same as .1
+  Disease          : PASS — "dilated left atria"
+  Age              : RISK — "43Y-60Y" range; same issue as PXD008440
+  Modification     : PASS — 5 slots including pyro-Glu variants
+
+--- PXD008840 (Homo sapiens stomach cancer, LTQ Orbitrap, FactorValue[phenotype].1) ---
+  Disease          : PASS — "stomach cancer"
+  FactorValue[phenotype]: PASS — handled via source_supported_hints
+  FactorValue[phenotype].1: RISK — duplicate phenotype column;
+                     extra_slot_values; may not be written to submission
+
+--- PXD008934 (Homo sapiens heart, Q Exactive, 20 ppm fragment tolerance) ---
+  Tolerances       : RISK — "20 ppm" for both precursor and fragment;
+                     fragment in ppm is valid but unusual; should parse OK
+  Disease.1        : RISK — duplicate disease column; extra_slot_values
+
+--- PXD009157 (Plasmodium falciparum, TMT, Acetyl UNIMOD:67) ---
+  Organism         : PASS
+  Label            : PASS — TMT126/127 channels
+  Modification (Acetyl UNIMOD:67): RISK — UNIMOD:67 instead of UNIMOD:1 for
+                     Acetyl (non-canonical); pipeline normalizes Acetyl by
+                     name to UNIMOD:1 — PASS by name match
+
+--- PXD009602 (Homo sapiens colon, unspecific cleavage, FactorValue[HLA]) ---
+  CleavageAgent    : PASS — "unspecific cleavage" (AC=MS:1001956) recognized
+  Modification     : PASS — only Oxidation (1 slot)
+  Tolerances       : PASS — not filled
+  FactorValue[HLA] : FAIL — not in _HANDLED_BASE_COLUMNS; no hint support
+  Age              : FAIL — "70" (no Y suffix)
+
+--- PXD009630 (Homo sapiens skin melanoma, mixed Q Exactive models) ---
+  Instrument       : RISK — rows use different instruments (Q Exactive vs
+                     Q Exactive Plus); per-row assignment from row_map needed
+  Modification     : PASS — 2 slots, standard
+  Tolerances       : PASS — "20 ppm" / "0.02 Da"
+
+--- PXD009815 (Saccharomyces cerevisiae, UPS1 non-standard format) ---
+  SpikedCompound   : RISK — "CT=mixture;QY=10 amol;CN=UPS1;CV=Standards
+                     Research Group" format; _norm_spiked_compound UPS1 regex
+                     may not match "CN=UPS1" within compound format; the
+                     format differs from PXD001819 which uses
+                     "SP=UPS1;CT=mixture;QY=X amol"
+  Modification (Acetyl UNIMOD:67): RISK — same as PXD009157
+
+--- PXD010154 (Homo sapiens brain, Age=40 no Y suffix) ---
+  Age              : FAIL — "40" (no Y suffix)
+  Tolerances       : PASS — "10 ppm" / "0.05 Da"
+
+--- PXD010357 (Homo sapiens lung, DIA data, Oxidation MT=fixed) ---
+  Modification     : RISK — "NT=Oxidation;MT=fixed" (Oxidation as fixed mod,
+                     which is unusual); pipeline normalizes MT field but may
+                     normalize to Variable as default for Oxidation
+
+--- PXD010429 (Homo sapiens lung, TMT, FactorValue[subtype]) ---
+  Label            : PASS — TMT126/127 channels
+  Modification     : PASS — 5 slots including TMT6plex mods
+  Tolerances       : RISK — "0.5 m/z" non-standard unit for fragment
+  FactorValue[subtype]: FAIL — not in _HANDLED_BASE_COLUMNS
+
+--- PXD010603 (Homo sapiens brain Alzheimer's, Orbitrap Fusion Lumos) ---
+  Disease          : PASS — "Alzheimer's disease"
+  Age              : PASS — "80Y"
+  FractionationMethod: PASS — High-pH reversed-phase (PRIDE:0000564)
+  Modification (Carbamidomethyl TA=E): FAIL — "TA=E" is wrong; Carbamidomethyl
+                     is on Cysteine (TA=C); if pipeline uses GT TA value, this
+                     error persists; if normalizes by name to C, PASS
+  FactorValue[phenotype]: PASS — handled
+
+--- PXD011050 (Haloferax volcanii DS2, Strain varies, stepped HCD) ---
+  Organism         : PASS — "Haloferax volcanii DS2" → _FILENAME_ALIAS_MAP
+                     maps "Hvo" → "Haloferax volcanii"
+  Strain           : RISK — varies per row (RR01/RR02/RR03/JS27); per-row
+                     assignment needs row_map; no hint extraction for strain
+  FragmentationMethod: PASS — HCD (AC=MS:1002481 stepped HCD variant)
+  ReductionReagent : PASS — "DTT"
+  AlkylationReagent: RISK — "IAA" in GT vs "iodoacetamide" canonical name;
+                     _norm_alkylation normalizes "IAA" → "iodoacetamide"
+                     (check if rule exists)
+  CollisionEnergy  : RISK — "27% NCE"
+  Tolerances       : PASS — not filled in this SDRF
+
+--- PXD011153 (Mus musculus spleen, CID, wrong mod mapping) ---
+  Disease          : PASS — "normal"
+  Modification     : RISK — row has "NT=Oxidation; MT=Variable;AC=Unimod:35"
+                     AND "NT=Oxidation; MT=Fixed;AC=Unimod:4" — second slot
+                     uses Oxidation name with Carbamidomethyl accession (error
+                     in source SDRF); pipeline must normalize by name; if it
+                     uses name "Oxidation" + AC=4 conflict, behavior uncertain
+
+--- PXD011175 (Homo sapiens melanoma lymph node, dual instrument) ---
+  Instrument       : RISK — rows reference both Q Exactive and Q Exactive HF-X
+                     in Comment[Instrument] and Comment[Instrument].1;
+                     multi-value handling
+  EnrichmentMethod : PASS — "enrichment of phosphorylated Protein" + Fe(III)-IMAC
+  CleavageAgent    : PASS — Lys-C + Trypsin
+  Tolerances       : PASS — "10 ppm" / "0.02 Da"
+
+--- PXD011799 (Homo sapiens B cells, TMT, melanoma) ---
+  Disease          : PASS — "melanoma"
+  AncestryCategory : PASS — "caucasian"
+  Label            : PASS — TMT126/127N channels
+  Modification     : PASS — 4 standard slots
+  EnrichmentMethod.1: PASS — mirrors EnrichmentMethod
+
+--- PXD011967 (Homo sapiens Muscle, TMT, Carbamidomethyl on K) ---
+  Modification     : RISK — Carbamidomethyl on K (UNIMOD:4 TA=K) is unusual;
+                     normally TA=C; pipeline may normalize TA to C
+  Sex.1            : RISK — duplicate Sex column; extra_slot_values
+
+--- PXD012131 (Homo sapiens brain, Orbitrap Fusion Lumos) ---
+  Organism         : PASS — "homo sapiens"
+  OrganismPart     : PASS — "brain"
+  OrganismPart.1   : PASS — "Amygdala" extra_slot_values
+  Disease          : PASS — "Normal"
+  Sex.1            : RISK — duplicate column
+  Disease.1        : RISK — duplicate column
+
+--- PXD012143 (Plasmodium falciparum, TMT, Time varies) ---
+  Organism         : PASS
+  Treatment        : PASS — "DMSO" / other drug conditions; LLM row_map
+  Time             : PASS — "30m", "60m", etc.; extra_slot_values
+  Modification     : PASS — 3 slots; includes Phospho on S,T,Y,A
+
+--- PXD012203 (Homo sapiens brain, iTRAQ, Disease in row data) ---
+  Label            : PASS — iTRAQ reagent 114/115 channels
+  Disease          : RISK — "Alzheimer's diseasemedial" (malformed concatenation
+                     in row 2 of source SDRF; no space); LLM may misread
+  OrganismPart.1   : PASS — "medial frontal gyrus"
+
+--- PXD012255 (Homo sapiens colon carcinoma, phospho) ---
+  Disease          : PASS — "colon carcinoma"
+  CellLine         : PASS — "HCT 116"
+  Modification     : PASS — 4 slots
+
+--- PXD012307 (Mus musculus lungs, Age=24 months non-Y) ---
+  Age              : FAIL — "24 months"; _collect_age_values uses "Y" suffix
+                     or "years old"; "months" format not handled
+  Modification     : PASS — 3 slots including Oxidation on P (UNIMOD:35 TA=P)
+
+--- PXD012755 (Homo sapiens cerebellum, Age=30 no Y suffix) ---
+  Age              : FAIL — "30" (no Y suffix)
+  AncestryCategory : PASS — "White"
+  Tolerances       : PASS — "25 ppm" / "0.8 Da"
+
+--- PXD012986 (Mus musculus C2C12, 13 SpikedCompound slots) ---
+  SpikedCompound (SP=Species format): PASS — multi-protein spike format;
+                     _norm_spiked_compound does not transform this (not UPS1/2)
+                     but original value passes through
+  SpikedCompound slots (.0–.12): RISK — 13 slots; SUBMISSION_COLUMNS
+                     only handles through standard number of extra slots;
+                     may truncate
+  Modification     : PASS — 7 slots (just within .6 limit if counting .0–.6)
+  Modification (Ammonium UNIMOD:989): RISK — not in standard mod rules
+  Modification (Ammonia-loss UNIMOD:385): PASS — if name-matched
+
+--- PXD013234 (Homo sapiens blood serum, triple enzyme: Trypsin+Lys-C+Chymotrypsin) ---
+  CleavageAgent    : PASS — 3 enzymes (.0, .1, .2)
+  Disease          : PASS — "polycythemia vera"
+  Modification     : PASS — single Carbamidomethyl slot
+  Tolerances       : PASS — not filled
+
+--- PXD013523 (Homo sapiens kidney, Age=pT3a in SDRF) ---
+  Age              : FAIL — "pT3a" stored in Age column (tumor staging info
+                     is wrong column); actual age is "42Y" in Age.1
+  Age.1            : RISK — duplicate Age column with actual age; extra_slot_values
+  TumorSize        : PASS — "6.5cm" in correct column
+  FactorValue[phenotype]: PASS — "normal"
+
+--- PXD013737 (Homo sapiens liver, stem cells, UNIMOD drift) ---
+  CellLine         : PASS — "pluripotent stem cell line"
+  CellType         : PASS — "Hepatic stem progenitor cells"
+  Modification UNIMOD drift: RISK — row 2 has UNIMOD:36 for Oxidation
+  Tolerances       : RISK — "6  ppm" (extra space); parser should strip
+
+--- PXD013753 (Homo sapiens brain, TMT, Alzheimer's) ---
+  Disease          : PASS — "Control" / "Alzheimer's disease"
+  PooledSample     : PASS — "TW1-Pool1-ctrl ApoE3/3 41/42"; extra_slot_values
+  Modification     : PASS — 5 slots
+  Tolerances       : PASS — "0.02 Da" / "10 ppm"
+
+--- PXD013765 (Homo sapiens melanoma cerebral metastasis, FactorValue[individual]) ---
+  Disease          : PASS — "Melanoma"
+  CellPart         : PASS — "cytoplasm" / "membrane"; extra_slot_values
+  Modification (Acetyl PP=Protein C-term): RISK — Acetyl on C-terminus
+                     (PP=Protein C-term) is non-standard; pipeline may
+                     normalize PP to "Protein N-term"
+  FactorValue[individual]: FAIL — not in _HANDLED_BASE_COLUMNS
+
+--- PXD013923 (Homo sapiens melanoma A375 SILAC, BRAF inhibitor treatment) ---
+  Label            : RISK — "SILAC heavy" / "SILAC medium" (medium channel);
+                     canonical "SILAC medium" uses specific PRIDE accession;
+                     _norm_label may not handle "medium" variant
+  Treatment        : PASS — "none" / "BRAF inhibitor dabrafenib" varies
+  Treatment.1      : RISK — duplicate Treatment columns
+  EnrichmentMethod : PASS — TIO2 / phospho enrichment
+
+--- PXD014145 (Homo sapiens, all Not Applicable metadata, TMT) ---
+  All bio columns  : PASS — all "not applicable"; safe defaults
+  Label            : PASS — TMT126/127N
+  Modification     : PASS — 5 slots including TMT6plex mods
+  Tolerances       : PASS — "4.5 ppm" / "20 ppm"
+
+--- PXD014528 (Mus musculus embryonic stem cells, no modification filled) ---
+  CellLine         : PASS — "E14Tg2a"
+  CellType         : PASS — "Embryonic stem cell"
+  Modification     : PASS — not filled (NA)
+  FragmentationMethod: PASS — "Not Applicable"
+  Tolerances       : PASS — "20 ppm" / "4.5 ppm"
+
+--- PXD014557 (Homo sapiens brain hippocampus, TMT) ---
+  OrganismPart     : PASS — "Brain"
+  OrganismPart.1   : PASS — "Hippocampus"; extra_slot_values
+  Disease          : PASS — "Normal" / "Alzheimer's Disease"
+  Label            : PASS — TMT126/127C channels
+  Sex.1, Disease.1 : RISK — duplicate columns
+
+--- PXD015744 (Homo sapiens pancreatic cancer, Q Exactive) ---
+  Disease          : PASS — "pancreatic ductal adenocarcinoma (PDAC)"
+  Modification     : PASS — 3 slots, standard
+  CollisionEnergy  : PASS — "25 NCE"
+
+--- PXD015957 (Homo sapiens melanoma, IFNy treatment) ---
+  Disease          : PASS — "metastatic melanoma tumor"
+  Treatment        : PASS — "IFNy" varies by row
+  SyntheticPeptide : PASS — "not synthetic"
+  CellLine.1       : RISK — duplicate CellLine column
+  Treatment.1      : RISK — duplicate Treatment column
+  Tolerances       : PASS — not filled
+
+--- PXD016002 (TMT CSF, leptomeningeal melanoma) ---
+  Disease          : PASS — "normal" / "leptomeningeal melanoma" varies by channel
+  Label            : PASS — TMT channels
+  Sex              : PASS — "not applicable" for pooled channel
+  FractionationMethod: PASS — bRP (PRIDE:0000563)
+  Modification     : PASS — not filled (all NA)
+  CollisionEnergy  : PASS — "Not Applicable"
+
+--- PXD016837 (Homo sapiens melanocyte, LTQ Orbitrap Elite, no mods) ---
+  Modification     : PASS — not filled
+  CellLine         : PASS — "MDA-MB-435S"
+  Disease          : PASS — "ductal carcinoma"
+  AncestryCategory : PASS — "Caucasian"
+  Tolerances       : PASS — "5 ppm" / "0.5 Da"
+
+--- PXD017035 (Anaerostipes caccae bacteria, unspecific cleavage) ---
+  Organism         : RISK — "Anaerostipes caccae" (rare gut bacterium);
+                     _fuzzy_organism may not have this in its lookup; will
+                     pass as-is if normalization is permissive
+  CleavageAgent    : PASS — "unspecific cleavage" (MS:1001956)
+  Modification     : PASS — not filled
+  MaterialType     : PASS — "bacterial strain"
+  Tolerances       : PASS — "10 ppm" / "0.02 Da"
+
+--- PXD017201 (Homo sapiens blood plasma, TMT, MAPK inhibitor) ---
+  Disease          : PASS — "metastatic cutaneous melanoma"
+  Compound         : PASS — "drug MAPK-inhibitors"; extra_slot_values
+  Compound.1       : RISK — duplicate Compound column
+  Depletion        : PASS — "depletion"
+  Label            : PASS — TMT126/127N
+  Modification     : PASS — 4 slots including TMT6plex mods
+  FactorValue[phenotype]: PASS — "before_treatment" / "treatment"
+
+--- PXD018117 (Homo sapiens HEK293T, SARS-CoV-2 bait, fetus DevelopmentalStage) ---
+  CellLine         : PASS — "HEK293T" matched; "293T" in filename → _FILENAME_ALIAS_MAP
+  DevelopmentalStage: PASS — "fetus"
+  OrganismPart     : PASS — "kidney"
+  Bait             : PASS — "E" (bait protein); extra_slot_values
+  FactorValue[phenotype]: PASS — "SARS-Co-V2 proteins" LLM hint
+
+--- PXD018357 (Homo sapiens Caco-2 SARS-CoV-2, TMT, Met-loss mods) ---
+  Disease          : PASS — "Control" / SARS-CoV-2 infection
+  Label            : PASS — TMT channels
+  Modification (Met-loss UNIMOD:765/766): RISK — Met-loss and
+                     Met-loss+Acetyl are valid mods; if _norm_mod lacks
+                     specific rules, pass by AC; normalized form must match
+                     expected SDRF format
+  CleavageAgent    : PASS — Trypsin + Lys-C
+
+--- PXD018594 (Chlorocebus sabaeus Vero E6 cells, SARS-CoV-2, Time varies) ---
+  Organism         : PASS — "Chlorocebus sabaeus"
+  CellLine         : PASS — "Vero E6"
+  Time             : PASS — "1 day", "2 day"; extra_slot_values
+  Time.1           : RISK — duplicate Time column
+  FactorValue[multiplicities of infection]: FAIL — not in _HANDLED_BASE_COLUMNS
+
+--- PXD019113 (Chlorocebus sabaeus Vero E6, Orbitrap Exploris 480) ---
+  Organism         : PASS — same as PXD018594
+  Instrument       : RISK — "Orbitrap Exploris 480" (AC=MS:1003028); if not
+                     in _INSTRUMENT_AC lookup, must recognize by name
+  EnrichmentMethod.1: PASS — mirrors EnrichmentMethod
+
+--- PXD020187 (Homo sapiens umbilical cord, LTQ instrument) ---
+  Organism         : PASS — "homo sapiens"
+  OrganismPart     : PASS — "human umbilical cord (hUC)"
+  Disease          : PASS — "native_1" / "native_2" (not a disease name but
+                     will be carried as-is)
+  Instrument       : RISK — "NT=LTQ;AC=MS:1000447" (LTQ only, not Orbitrap);
+                     _norm_instrument should recognize this
+  Modification UNIMOD drift: RISK — row 2 has UNIMOD:36 for Oxidation
+
+--- PXD021874 (Haloferax volcanii DS2, H53 strain, stepped HCD) ---
+  Organism         : PASS — "Haloferax volcanii DS2"
+  Strain           : PASS — "H53" (different strain from PXD011050); must be
+                     carried via LLM/extra_slot
+  OrganismPart     : PASS — "cytosol" / "membrane"
+  ReductionReagent : PASS — "DTT" directly in column
+  AlkylationReagent: RISK — "IAA" (same issue as PXD011050)
+  CollisionEnergy  : PASS — "25%; 30%; 35% NCE" (stepped values)
+  FragmentationMethod: PASS — HCD (MS:1002481)
+
+================================================================================
+SECTION 2: COLUMN-LEVEL FAILURE SUMMARY (ranked by frequency/impact)
+================================================================================
+
+FAIL PATTERNS:
+1. MaterialType with organ names (PXD002080-2088 series): ~6 PXDs
+   Root cause: _norm_material_type_value does not recognize organ names
+   ("Sigmoid Colon", "Ascending Colon", "Hepatic Flexure", "Rectum", etc.)
+   as material type values. Returns raw string or default.
+
+2. Age without Y suffix (PXD002088, PXD006233, PXD009602, PXD010154,
+   PXD012307, PXD012755, PXD013523): ~7 PXDs
+   Root cause: _collect_age_values regex expects "Y" suffix, "years old",
+   or "aged X" patterns. Bare integers ("40", "69", "70", "80") not matched.
+   "24 months" also not matched. "pT3a" in Age column is completely wrong.
+
+3. FactorValue columns not in _HANDLED_BASE_COLUMNS (13 unique FV types):
+   - FactorValue[isolation width] — PXD000999
+   - FactorValue[individual] — PXD002029, PXD013765
+   - FactorValue[chemical entity] — PXD006195
+   - FactorValue[protocol] — PXD006401
+   - FactorValue[disease response] — PXD008440
+   - FactorValue[HLA] — PXD009602
+   - FactorValue[subtype] — PXD010429
+   - FactorValue[multiplicities of infection] — PXD018594
+   - FactorValue[overproduction] — PXD006195 (.0 and .1)
+   - FactorValue[induced by] — PXD006195
+   Root cause: These columns are handled by extra_slot_values path, which
+   requires the LLM to predict values without domain-specific hints. Output
+   quality is unpredictable.
+
+4. Non-standard modification ontologies:
+   - PSI-MOD:00493 (formylated residue) — PXD002029
+   - MOP:0000673 (Hydroxylation) — PXD005554
+   - MOP:0000561 (cyclization) — PXD007073
+   Root cause: _norm_mod only handles UNIMOD and PSI-MS accessions. MOP and
+   PSI-MOD accessions produce wrong or empty output.
+
+5. Modification slot truncation (PXD001468):
+   Root cause: SUBMISSION_COLUMNS defines Modification only through .6.
+   PXD001468 has 11 slots (.0–.10). Slots .7–.10 cannot appear in output.
+
+6. QQTGG/Pyro-QQTGG mods (PXD001061):
+   Root cause: Completely custom modifications not in any normalization rules.
+
+RISK PATTERNS:
+1. SILAC label normalization: SILAC heavy/medium/light with PRIDE accessions
+   vs. just "SILAC heavy" text — affects PXD001558, PXD013923, PXD002870
+2. UNIMOD accession drift across rows: Affects many SDRFs; pipeline normalizes
+   by name which is correct behavior but causes row-level inconsistency in GT
+3. Age as range (e.g., "47Y-75Y") — PXD008440, PXD008722
+4. Organism not in _fuzzy_organism lookup: "feces metagenome", "Anaerostipes
+   caccae" — need passthrough or fuzzy match
+5. Non-standard material type "Formalin-fixed paraffin-embedded tissue" (FFPE)
+6. Duplicate indexed columns (.1 suffix on non-multi-value columns):
+   Sex.1, Disease.1, Age.1, SamplingTime.1, CellLine.1, Treatment.1,
+   FragmentMassTolerance.1 — extra_slot_values path handles but output
+   inclusion in submission is uncertain
+7. Tolerances only from source_hints (not LLM): If pub text does not mention
+   specific tolerance values, they default to NA
+8. Instrument.1 multi-value rows (PXD004613, PXD011175): may output both
+   instruments or only first
+9. LeukocyteElastase enzyme (PXD003977): Uncommon enzyme; normalization rule
+   exists via AC=MS:1001915 but needs test
+10. Synthetic peptide studies (PXD004732): OrganismPart="synthetic" is
+    non-standard
+
+================================================================================
+SECTION 3: SYSTEMIC ISSUES
+================================================================================
+
+ISSUE-01: SUBMISSION_COLUMNS Modification slot limit at .6
+  Impact: HIGH — Any SDRF with 8+ modification slots (PXD001468 has 11) will
+  silently drop later slots. No warning is generated.
+  Fix: Extend SUBMISSION_COLUMNS to Modification.10 (or dynamically expand
+  based on grounded data).
+
+ISSUE-02: _collect_age_values misses bare integers and non-Y formats
+  Impact: HIGH — ~7 PXDs affected. Ages like "40", "69", "70", "80" are
+  common in real-world SDRFs. The pipeline produces "Not Applicable" for
+  these studies.
+  Fix: Add regex patterns:
+    r'\b(\d+)\s*(?:years?|yr)\b' → append 'Y'
+    r'(\d+)\s*month' → optional handling
+    Also handle age ranges: r'(\d+Y?)-(\d+Y?)' → take first value or range
+
+ISSUE-03: _norm_material_type_value fails for organ-name material types
+  Impact: HIGH — Affects PXD002080–PXD002088 series (6+ PXDs), all with TCGA
+  colon/rectum samples. The mapping table only covers tissue/cell/biopsy/FFPE.
+  Fix: Add catch-all that maps any unrecognized value to "tissue" if Organ
+  names are detected, or add explicit entries for common organ names.
+
+ISSUE-04: Non-UNIMOD modification ontologies (MOP, PSI-MOD)
+  Impact: HIGH — 3 PXDs with modifications that have no UNIMOD accession.
+  The pipeline will produce wrong or empty modification output.
+  Fix: Add MOP and PSI-MOD to accession normalization lookup. At minimum,
+  add rules for Hydroxylation (P, K), formylated residue, cyclization.
+
+ISSUE-05: SpikedCompound multi-protein format not normalized
+  Impact: MEDIUM — PXD012986 has 13 spiked compound slots with multi-protein
+  format (SP=Species;CT=protein;QY=amount;AC=accession). Pipeline passes
+  through without normalization. If submission format differs from GT format
+  for these, scoring will penalize.
+  Fix: Add _norm_spiked_compound rule for SP= format or specify it as valid.
+
+ISSUE-06: FactorValue columns have no hint or normalization support
+  Impact: MEDIUM — 13+ unique FactorValue column names not in
+  _HANDLED_BASE_COLUMNS. All handled by extra_slot_values path with no
+  domain-specific knowledge.
+  Fix: Add explicit _HANDLED_BASE_COLUMNS entries and hint extractors for
+  the most common: phenotype (already handled), individual, subtype, HLA,
+  multiplicities of infection, disease response, protocol.
+
+ISSUE-07: SILAC label normalization incomplete
+  Impact: MEDIUM — "SILAC heavy", "SILAC medium", "SILAC light" text in Label
+  column may not produce correct PRIDE accessions. _norm_label must map:
+    "SILAC heavy R" → PRIDE:0000615
+    "SILAC heavy K" → PRIDE:0000617
+    "SILAC medium R" → correct accession
+  The current fallback maps to label-free if unrecognized.
+
+ISSUE-08: _FILENAME_ALIAS_MAP too sparse
+  Impact: MEDIUM — Only 3 entries (HEK293T, Haloferax volcanii, HeLa). Many
+  other cell lines and organisms encoded in filenames (A375, MCF-7, A549,
+  Vero E6, etc.) are not captured. Requires LLM to identify from pub text.
+
+ISSUE-09: Tolerances only from source_hints, never from LLM predictions
+  Impact: MEDIUM — stage6 code assigns tolerances only from source_hints (pub
+  text extraction). If the pub text does not mention specific tolerance values,
+  tolerances remain "Not Applicable". This affects studies where tolerance
+  info is buried in supplementary material not in the pub text.
+  Fix: Allow LLM prediction fallback for tolerances; or expand hint extraction
+  patterns to match more text formats.
+
+ISSUE-10: Age range format not handled (e.g., "47Y-75Y", "43Y-60Y")
+  Impact: MEDIUM — 2 PXDs with age ranges. _collect_age_values returns None
+  for these; result is "Not Applicable". Per rules, a representative age or
+  the range itself should be recorded.
+  Fix: Add regex r'(\d+Y?)\s*[-–]\s*(\d+Y?)' and decide output format.
+
+ISSUE-11: Duplicate indexed columns on non-multi-value fields
+  Impact: LOW-MEDIUM — Multiple SDRFs have Sex.1, Disease.1, SamplingTime.1,
+  CellLine.1, Age.1, etc. These go to extra_slot_values path. If the
+  grounding doesn't pick them up, they are silently dropped.
+  Fix: When grounding detects a base column value, check for .1 variant too.
+
+ISSUE-12: OrganismPart with ontology prefix format
+  Impact: LOW-MEDIUM — PXD004987 has "NT=Brain;AC=BTO:0000142"; PXD006195 has
+  PATO format. _norm_organ_part may fail to extract the plain text name.
+  Fix: Add pre-processing to extract NT field from "NT=X;AC=..." format before
+  normalization.
+
+ISSUE-13: UNIMOD:1914 for Oxidation in PXD005463
+  Impact: LOW — Non-standard accession for Oxidation. Pipeline normalizes by
+  name so this may be a data error in the source SDRF. However, if the GT
+  preserves UNIMOD:1914, pipeline output of UNIMOD:35 will be penalized.
+
+ISSUE-14: "anonymized" as Age/AncestryCategory values (PXD007555)
+  Impact: LOW — Pipeline cannot extract age from "anonymized"; produces NA.
+  The GT SDRF uses "anonymized" directly. Pipeline should pass through
+  "anonymized" as-is rather than defaulting to NA.
+
+ISSUE-15: Modification PP=Protein C-term (PXD013765)
+  Impact: LOW — Acetyl on C-terminus is non-standard. Pipeline may normalize
+  to N-term. Need to preserve PP field from source when it differs from default.
+
+================================================================================
+SECTION 4: PRIORITY FIX LIST
+================================================================================
+
+PRIORITY 1 — Fix immediately (directly causes wrong output for many PXDs)
+
+  P1-A: Extend SUBMISSION_COLUMNS Modification slots to .10
+        File: experiment_staged_pipeline.py
+        Change: Add "Characteristics[Modification].7" through ".10" to
+        SUBMISSION_COLUMNS list
+
+  P1-B: Fix _collect_age_values to handle bare integers and month format
+        File: experiment_staged_pipeline.py (around line 850-900)
+        Change: Add patterns:
+          r'\b(\d{1,3})\s*(?:years?|yr\.?)\b' → format as 'XY'
+          r'\b(\d{1,3})(?=\s*(?:Y\b|$))' for standalone numbers in age context
+          r'\b(\d{1,3})\s*months?\b' → optional conversion
+
+  P1-C: Fix _norm_material_type_value for organ names
+        File: experiment_staged_pipeline.py (around line 2050+)
+        Change: Add fallback: if value is an anatomical location not in the
+        current map, return "tissue" (since these are all tissue samples)
+
+  P1-D: Add MOP and PSI-MOD ontology accession handling in _norm_mod
+        File: experiment_staged_pipeline.py
+        Change: Add mapping table for MOP and PSI-MOD to UNIMOD equivalents:
+          MOP:0000673 → Hydroxylation UNIMOD:21 (P) or UNIMOD:35 by context
+          MOP:0000561 → Gln->pyro-Glu UNIMOD:28
+          PSI-MOD:00493 → formylated UNIMOD:TBD
+
+PRIORITY 2 — Fix soon (affects 2-5 PXDs or medium-impact columns)
+
+  P2-A: Add FactorValue[individual], FactorValue[subtype], FactorValue[HLA],
+        FactorValue[multiplicities of infection], FactorValue[disease response],
+        FactorValue[protocol] to _HANDLED_BASE_COLUMNS with basic hint patterns
+
+  P2-B: Fix SILAC label normalization for heavy/medium/light channels
+        File: _norm_label function
+        Change: Add explicit PRIDE accession lookup for each SILAC variant
+
+  P2-C: Expand _FILENAME_ALIAS_MAP with common cell lines:
+        A375, MCF-7, A549, HCT116, Vero, Caco-2, U87, DOV13
+
+  P2-D: Add age range handling in _collect_age_values
+        Pattern: r'(\d+)Y?[-–](\d+)Y?' → store first or range string
+
+  P2-E: Add OrganismPart "NT=X;AC=..." prefix stripping in _norm_organ_part
+
+  P2-F: Allow LLM fallback for tolerance values when source_hints finds nothing
+
+PRIORITY 3 — Nice to have (low frequency edge cases)
+
+  P3-A: Handle "anonymized" as passthrough value for Age/AncestryCategory
+  P3-B: Handle UNIMOD:1914 edge case (map to UNIMOD:35 by name override)
+  P3-C: Handle SILAC medium channel label normalization
+  P3-D: Preserve PP=Protein C-term in Modification normalization
+  P3-E: Handle "MM=X; CF=X" extra fields in modification strings (ignore them)
+  P3-F: Handle duplicate indexed columns (Sex.1, Disease.1, etc.) more
+        consistently in the grounding step
+  P3-G: Handle "feces metagenome" and other non-standard organism names with
+        passthrough or fuzzy match fallback
+  P3-H: Add warning log when Modification slot count exceeds SUBMISSION_COLUMNS
+
+================================================================================
+SECTION 5: SUMMARY STATISTICS
+================================================================================
+
+Total PXDs audited: 103
+
+Estimated outcome by SDRF:
+  - Likely clean output (mostly PASS): ~45 PXDs
+  - One or more RISK issues (may produce suboptimal but not clearly wrong): ~35 PXDs
+  - One or more definite FAIL issues (will produce wrong output): ~23 PXDs
+
+Top FAIL-causing issues by PXD count:
+  1. Age format without Y suffix: 7 PXDs
+  2. MaterialType = organ name: 6 PXDs
+  3. FactorValue columns not handled: 8 PXDs (various FV types)
+  4. Non-UNIMOD modification ontologies: 3 PXDs
+  5. Modification slot overflow: 1 PXD (but could affect test set)
+  6. Non-standard mods (QQTGG, propionamide): 2 PXDs
+
+Columns most frequently causing issues (across all 103 PXDs):
+  1. Characteristics[Modification] — UNIMOD drift, extra ontologies, slot limits
+  2. Characteristics[Age] — format variations
+  3. Characteristics[MaterialType] — organ names vs. standard terms
+  4. FactorValue[*] — most custom columns have no hint support
+  5. Comment[CollisionEnergy] — "Not Applicable" vs. numeric NCE values
+  6. Comment[PrecursorMassTolerance]/FragmentMassTolerance — absent from many,
+     non-standard units (mmu, ppm for fragment, m/z)
+
+================================================================================
+END OF REPORT
+================================================================================
